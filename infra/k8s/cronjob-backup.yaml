@@ -1,0 +1,39 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: geoparc-cron-maintenance
+spec:
+  schedule: "*/15 * * * *"
+  concurrencyPolicy: Forbid
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          restartPolicy: OnFailure
+          containers:
+            - name: cron
+              image: ghcr.io/geoparc/geoparc-saas:1.2.0
+              command: ["php", "cli/cron.php"]
+              envFrom:
+                - secretRef:
+                    name: geoparc-secrets
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: geoparc-daily-encrypted-backup
+spec:
+  schedule: "0 2 * * *"
+  concurrencyPolicy: Forbid
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          restartPolicy: OnFailure
+          containers:
+            - name: backup
+              image: ghcr.io/geoparc/geoparc-saas:1.2.0
+              command: ["php", "cli/backup.php"]
+              envFrom:
+                - secretRef:
+                    name: geoparc-secrets

@@ -1,0 +1,36 @@
+replicaCount: 3
+
+image:
+  repository: ghcr.io/geoparc/geoparc-saas
+  tag: "1.2.0"
+  pullPolicy: IfNotPresent
+
+autoscaling:
+  enabled: true
+  minReplicas: 3
+  maxReplicas: 20
+  targetCPUUtilizationPercentage: 70
+  targetMemoryUtilizationPercentage: 80
+
+deploymentStrategy:
+  type: RollingUpdate
+  blueGreenActiveColor: blue
+  canaryWeightPercent: 10
+
+ingress:
+  enabled: true
+  host: app.geoparc.saas
+  tlsSecret: geoparc-tls-cert
+  wafEnabled: true
+  rateLimitRps: 30
+
+database:
+  primaryHost: mariadb-primary.geoparc.internal
+  readReplicaHost: mariadb-replica.geoparc.internal
+  timeoutSeconds: 5
+  persistentPool: true
+
+backups:
+  schedule: "0 2 * * *"
+  retentionDays: 14
+  encryptedAtRest: true

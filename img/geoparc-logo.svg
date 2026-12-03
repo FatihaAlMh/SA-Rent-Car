@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="gpGrad" x1="8" y1="6" x2="56" y2="58" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#93C5FD"/>
+      <stop offset="48%" stop-color="#3B82F6"/>
+      <stop offset="100%" stop-color="#1D4ED8"/>
+    </linearGradient>
+    <linearGradient id="gpBg" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#172B59"/>
+      <stop offset="100%" stop-color="#0B1530"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="60" height="60" rx="16" fill="url(#gpBg)" stroke="url(#gpGrad)" stroke-width="2.2"/>
+  <!-- Geo-Pin Silhouette -->
+  <path d="M32 12C22.6 12 15 19.6 15 29C15 41.2 29.8 52.3 31.1 53.2C31.6 53.6 32.4 53.6 32.9 53.2C34.2 52.3 49 41.2 49 29C49 19.6 41.4 12 32 12Z" fill="url(#gpGrad)" fill-opacity="0.22" stroke="url(#gpGrad)" stroke-width="2.5"/>
+  <!-- Stylized G / Speed Wheel Core -->
+  <path d="M39.5 28.5H32.5V32H36.6C35.8 34.4 33.8 36 31.3 36C27.8 36 25 33.1 25 29.5C25 25.9 27.8 23 31.3 23C33.2 23 34.9 23.8 36 25.2L38.7 22.8C36.9 20.7 34.3 19.5 31.3 19.5C25.9 19.5 21.5 23.9 21.5 29.5C21.5 35.1 25.9 39.5 31.3 39.5C36.7 39.5 40.5 35.7 40.5 29.8C40.5 29.3 40.4 28.9 39.5 28.5Z" fill="url(#gpGrad)"/>
+</svg>

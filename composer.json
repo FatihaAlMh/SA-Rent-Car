@@ -1,0 +1,25 @@
+{
+  "name": "geoparc/saas-erp",
+  "description": "GeoParc Multi-Tenant Car Rental SaaS & Fleet ERP",
+  "version": "1.2.0",
+  "type": "project",
+  "license": "proprietary",
+  "require": {
+    "php": ">=8.2",
+    "ext-pdo": "*",
+    "ext-pdo_mysql": "*",
+    "ext-mysqli": "*",
+    "ext-openssl": "*",
+    "ext-json": "*",
+    "ext-curl": "*",
+    "ext-zlib": "*"
+  },
+  "scripts": {
+    "migrate": "php cli/migrate.php",
+    "worker": "php cli/worker.php --daemon",
+    "worker:once": "php cli/worker.php --once",
+    "cron": "php cli/cron.php",
+    "backup": "php cli/backup.php",
+    "lint": "php -r \"foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator('.')) as \\$f) { if (\\$f->getExtension()==='php' && strpos(\\$f,'vendor')===false) { system('php -l '.escapeshellarg(\\$f), \\$rc); if (\\$rc!==0) exit(1); } }\""
+  }
+}

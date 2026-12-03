@@ -1,0 +1,55 @@
+# GeoParc SaaS — Production cPanel / Apache Configuration
+Options -Indexes -MultiViews
+DirectoryIndex saas_home.php index.php
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # Forward Authorization header to PHP (required on cPanel CGI/FastCGI/FPM/lsphp)
+    RewriteCond %{HTTP:Authorization} ^(.*)
+    RewriteRule .* - [E=HTTP_AUTHORIZATION:%1]
+
+    # Uncomment the 2 lines below if your cPanel does not already force HTTPS via AutoSSL:
+    # RewriteCond %{HTTPS} !=on
+    # RewriteCond %{HTTP:X-Forwarded-Proto} !https
+    # RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+
+    # Block direct web access to internal directories
+    RewriteRule ^(?:storage|cli|migrations|_setup|docs|infra|cpanel_deploy|\.git|\.github)(?:/|$) - [F,L,NC]
+</IfModule>
+
+# Protect sensitive files
+<FilesMatch "(^\.env|^\.git|^\.htaccess|^\.dockerignore|^\.DS_Store|error_log|composer\.(json|lock)|Dockerfile|docker-compose\.yml|\.(sql|log|bak|old|sh|yml|yaml|md|env|enc|sha256|zip\..*)$)">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order allow,deny
+        Deny from all
+    </IfModule>
+</FilesMatch>
+
+# Security headers
+<IfModule mod_headers.c>
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set X-Frame-Options "SAMEORIGIN"
+    Header always set Referrer-Policy "strict-origin-when-cross-origin"
+    Header always set Permissions-Policy "camera=(), microphone=(), geolocation=(self)"
+</IfModule>
+
+# Gzip compression for faster page loads
+<IfModule mod_deflate.c>
+    AddOutputFilterByType DEFLATE text/html text/plain text/xml text/css text/javascript application/javascript application/json image/svg+xml
+</IfModule>
+
+# Static asset browser caching
+<IfModule mod_expires.c>
+    ExpiresActive On
+    ExpiresByType text/css "access plus 7 days"
+    ExpiresByType application/javascript "access plus 7 days"
+    ExpiresByType image/png "access plus 30 days"
+    ExpiresByType image/jpeg "access plus 30 days"
+    ExpiresByType image/webp "access plus 30 days"
+    ExpiresByType image/svg+xml "access plus 30 days"
+    ExpiresByType font/woff2 "access plus 30 days"
+</IfModule>

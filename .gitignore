@@ -1,0 +1,43 @@
+# Secrets & Environment
+.env
+.env.*
+!.env.example
+ai-damage-inspection/backend/.env
+!ai-damage-inspection/backend/.env.example
+
+# cPanel deploy artifacts & archives
+cpanel_deploy/
+*.zip
+*.rar
+*.sql.gz.enc
+*.sha256
+
+# Runtime logs, cache, backups & temp uploads
+storage/logs/*
+!storage/logs/.htaccess
+!storage/logs/.gitkeep
+storage/cache/*
+!storage/cache/.htaccess
+!storage/cache/.gitkeep
+storage/backups/*
+!storage/backups/.htaccess
+!storage/backups/.gitkeep
+file_accident/ai_inspect/*
+error_log
+_setup/php_errors.log
+
+# Dependencies & local environments
+vendor/
+node_modules/
+ai-damage-inspection/frontend/node_modules/
+ai-damage-inspection/frontend/dist/
+ai-damage-inspection/backend/.venv/
+ai-damage-inspection/backend/__pycache__/
+mobile-expo/node_modules/
+mobile-flutter/.dart_tool/
+mobile-flutter/build/
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini

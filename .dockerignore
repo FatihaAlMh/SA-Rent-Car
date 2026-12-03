@@ -1,0 +1,8 @@
+.git
+.env
+error_log
+storage/logs/*
+storage/cache/*
+storage/backups/*
+_setup/*.log
+*.sql

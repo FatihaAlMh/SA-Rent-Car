@@ -1,0 +1,33 @@
+# Canary Deployment (receives ~10% traffic alongside stable replicas via Service label `app: geoparc`)
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: geoparc-web-canary
+  labels:
+    app: geoparc
+    track: canary
+    version: "1.3.0-rc1"
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: geoparc
+      track: canary
+  template:
+    metadata:
+      labels:
+        app: geoparc
+        track: canary
+        version: "1.3.0-rc1"
+    spec:
+      containers:
+        - name: geoparc-php
+          image: ghcr.io/geoparc/geoparc-saas:1.3.0-rc1
+          envFrom:
+            - secretRef:
+                name: geoparc-secrets
+          readinessProbe:
+            httpGet:
+              path: /api/health.php?probe=ready
+              port: 80
+            periodSeconds: 10

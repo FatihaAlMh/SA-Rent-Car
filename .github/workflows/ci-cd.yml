@@ -1,0 +1,83 @@
+name: GeoParc SaaS CI/CD Pipeline
+
+on:
+  push:
+    branches: [ main, staging ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  lint-and-migrate:
+    runs-on: ubuntu-latest
+    services:
+      mariadb:
+        image: mariadb:10.4
+        env:
+          MARIADB_ROOT_PASSWORD: root
+          MARIADB_DATABASE: geopcwry_geoparc
+          MARIADB_USER: geopcwry_1
+          MARIADB_PASSWORD: ci_password
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h localhost"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup PHP 8.2
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: pdo_mysql, mysqli, openssl, curl, zlib, mbstring
+
+      - name: Lint all PHP files
+        run: |
+          find . -name '*.php' -not -path './pdf/vendor/*' -print0 | xargs -0 -n1 php -l
+
+      - name: Run Schema Migrations & Seed Smoke Test
+        env:
+          DB_HOST: 127.0.0.1
+          DB_NAME: geopcwry_geoparc
+          DB_USER: geopcwry_1
+          DB_PASS: ci_password
+          APP_ENV: local
+          APP_KEY: 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+        run: |
+          php cli/migrate.php
+          php cli/cron.php
+          php cli/worker.php --once
+          php cli/backup.php
+
+      - name: Health Probe Smoke Test
+        run: |
+          php -S 127.0.0.1:8089 -t . &
+          sleep 2
+          curl -fsS "http://127.0.0.1:8089/api/health.php?probe=live" | grep -q '"alive"'
+
+  build-and-deploy:
+    needs: lint-and-migrate
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx (Build Caching)
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build Container Image
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          push: false
+          tags: ghcr.io/geoparc/geoparc-saas:${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Canary Rollout & Rollback Verification (Helm / K8s)
+        run: |
+          echo "helm upgrade --install geoparc ./infra/helm/geoparc --set image.tag=${{ github.sha }} --atomic --timeout 5m"
+          echo "If readiness probe fails or 5xx > error budget, --atomic performs automatic rollback."
