@@ -145,8 +145,9 @@ if(!$_SESSION["id_Gbutkm"]) {
 require_once __DIR__ . '/function/contract_signature.php';
 $__sigTid = (int)($_SESSION['tenant_id'] ?? 1);
 $__contractSig = !empty($num_contrat) ? gp_get_contract_signature($conn, $__sigTid, (string)$num_contrat) : null;
-$__sigScheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
-$__sigHost   = $_SERVER['HTTP_HOST'] ?? 'localhost:8085';
+$__sigEvents   = ($__contractSig && !empty($__contractSig['id'])) ? gp_sig_get_events($conn, (int)$__contractSig['id'], $__sigTid) : [];
+$__sigScheme = (function_exists('gp_is_https') && gp_is_https()) ? 'https' : 'http';
+$__sigHost   = $_SERVER['HTTP_HOST'] ?? 'localhost';
 $__sigUrl    = ($__contractSig && !empty($__contractSig['sign_token']))
     ? ($__sigScheme . '://' . $__sigHost . '/sign_contrat.php?token=' . urlencode((string)$__contractSig['sign_token']))
     : '';
@@ -240,6 +241,39 @@ $__waLink = $__sigUrl !== ''
 														<a href="<?php echo e($__waLink ?: '#'); ?>" id="btnWaSigLink" target="_blank" class="btn btn-success btn-sm flex-fill" style="font-size:0.74rem;"><i class="fa-brands fa-whatsapp mr-1"></i>WhatsApp</a>
 													</div>
 												</div>
+
+												<?php if ($__contractSig): ?>
+													<?php
+													$__proofIp     = $__contractSig['signer_ip'] ?: ($__contractSig['opened_ip'] ?? '');
+													$__proofDev    = $__contractSig['signer_device'] ?: ($__contractSig['opened_device'] ?? '');
+													$__proofLoc    = $__contractSig['signer_location'] ?: ($__contractSig['opened_location'] ?? '');
+													$__proofOpened = $__contractSig['opened_at'] ?? '';
+													$__proofLat    = $__contractSig['signer_lat'] ?? null;
+													$__proofLng    = $__contractSig['signer_lng'] ?? null;
+													?>
+													<div class="p-2 mb-2" style="background:var(--gp-surface-2,#f8fafc); border:1px solid var(--gp-border,#e2e8f0); border-radius:10px; font-size:0.72rem; line-height:1.5;">
+														<div style="font-weight:800; color:var(--gp-primary,#0b2a52); margin-bottom:3px;"><i class="fa-solid fa-shield-halved mr-1"></i>Preuve &amp; Traçabilité</div>
+														<div><strong>Ouvert :</strong> <?php echo $__proofOpened ? e(date('d/m/Y H:i:s', strtotime($__proofOpened))) . ' (' . (int)($__contractSig['open_count'] ?? 1) . 'x)' : '<span class="text-muted">Pas encore ouvert</span>'; ?></div>
+														<?php if (!empty($__contractSig['otp_verified_at'])): ?>
+														<div><strong>OTP vérifié :</strong> <?php echo e(date('d/m/Y H:i:s', strtotime($__contractSig['otp_verified_at']))); ?></div>
+														<?php endif; ?>
+														<?php if (!empty($__contractSig['signed_at'])): ?>
+														<div><strong>Signé :</strong> <?php echo e(date('d/m/Y H:i:s', strtotime($__contractSig['signed_at']))); ?></div>
+														<?php endif; ?>
+														<?php if ($__proofIp !== ''): ?>
+														<div><strong>IP :</strong> <code><?php echo e($__proofIp); ?></code></div>
+														<?php endif; ?>
+														<?php if ($__proofDev !== ''): ?>
+														<div><strong>Appareil :</strong> <?php echo e($__proofDev); ?></div>
+														<?php endif; ?>
+														<?php if ($__proofLoc !== ''): ?>
+														<div><strong>Lieu :</strong> <?php echo e($__proofLoc); ?></div>
+														<?php endif; ?>
+														<button type="button" class="btn btn-outline-info btn-sm w-100 mt-2 py-1" data-toggle="modal" data-target="#sigProofModal" style="font-size:0.72rem;">
+															<i class="fa-solid fa-file-shield mr-1"></i>Voir Dossier de Preuve complet
+														</button>
+													</div>
+												<?php endif; ?>
 
 												<button type="button" id="btnGenOrResendSig" class="btn btn-primary btn-sm w-100 mt-1" data-resign="<?php echo ($__contractSig && $__contractSig['status'] === 'signed') ? '1' : '0'; ?>">
 													<i class="fa-solid fa-paper-plane mr-1"></i>
@@ -586,6 +620,106 @@ $__waLink = $__sigUrl !== ''
 			<!-- *************
 				************ Main container end *************
 			************* -->
+
+			<?php if ($__contractSig): ?>
+			<!-- Legal Audit Trail & Signature Proof Modal -->
+			<div class="modal fade" id="sigProofModal" tabindex="-1" role="dialog" aria-hidden="true">
+				<div class="modal-dialog modal-lg modal-dialog-centered" role="document">
+					<div class="modal-content" style="border-radius:18px; overflow:hidden;">
+						<div class="modal-header" style="background:var(--gp-primary,#0b2a52); color:#fff;">
+							<h5 class="modal-title" style="font-weight:800; font-size:1rem;">
+								<i class="fa-solid fa-file-shield mr-2"></i>Dossier de Preuve — Contrat N° <?php echo e($num_contrat); ?>
+							</h5>
+							<button type="button" class="close text-white" data-dismiss="modal" aria-label="Fermer"><span aria-hidden="true">&times;</span></button>
+						</div>
+						<div class="modal-body" style="font-size:0.84rem;">
+							<div class="row mb-3">
+								<div class="col-md-6 mb-2">
+									<div class="p-3 h-100" style="background:var(--gp-surface-2,#f8fafc); border:1px solid var(--gp-border,#e2e8f0); border-radius:12px;">
+										<div class="text-muted text-uppercase font-weight-bold mb-2" style="font-size:0.7rem;">Chronologie &amp; Identité</div>
+										<div><strong>Signataire :</strong> <?php echo e($__contractSig['signer_name'] ?: trim(($prenom_client ?? '') . ' ' . ($nom_client ?? ''))); ?></div>
+										<div><strong>Lien envoyé :</strong> <?php echo !empty($__contractSig['last_sent_at']) ? e(date('d/m/Y H:i:s', strtotime($__contractSig['last_sent_at']))) . ' (' . (int)$__contractSig['sent_count'] . ' envoi(s))' : '—'; ?></div>
+										<div><strong>1ère ouverture :</strong> <?php echo !empty($__contractSig['opened_at']) ? e(date('d/m/Y H:i:s', strtotime($__contractSig['opened_at']))) . ' (' . (int)($__contractSig['open_count'] ?? 0) . ' ouverture(s))' : 'Non ouvert'; ?></div>
+										<div><strong>OTP WhatsApp vérifié :</strong> <?php echo !empty($__contractSig['otp_verified_at']) ? e(date('d/m/Y H:i:s', strtotime($__contractSig['otp_verified_at']))) : 'En attente'; ?></div>
+										<div><strong>Signé le :</strong> <?php echo !empty($__contractSig['signed_at']) ? e(date('d/m/Y H:i:s', strtotime($__contractSig['signed_at']))) : 'Non signé'; ?></div>
+									</div>
+								</div>
+								<div class="col-md-6 mb-2">
+									<div class="p-3 h-100" style="background:var(--gp-surface-2,#f8fafc); border:1px solid var(--gp-border,#e2e8f0); border-radius:12px;">
+										<div class="text-muted text-uppercase font-weight-bold mb-2" style="font-size:0.7rem;">Appareil, IP &amp; Localisation</div>
+										<div><strong>Adresse IP :</strong> <code><?php echo e($__contractSig['signer_ip'] ?: ($__contractSig['opened_ip'] ?: '—')); ?></code></div>
+										<div><strong>Téléphone / Appareil :</strong> <?php echo e($__contractSig['signer_device'] ?: ($__contractSig['opened_device'] ?: '—')); ?></div>
+										<div><strong>Écran / Langue / Fuseau :</strong> <?php echo e(implode(' · ', array_filter([$__contractSig['signer_screen'] ?? '', $__contractSig['signer_language'] ?? '', $__contractSig['signer_timezone'] ?? ''])) ?: '—'); ?></div>
+										<div><strong>Localisation :</strong> <?php echo e($__contractSig['signer_location'] ?: ($__contractSig['opened_location'] ?: '—')); ?></div>
+										<?php if (!empty($__contractSig['signer_lat']) && !empty($__contractSig['signer_lng'])): ?>
+											<div class="mt-1">
+												<a href="https://www.google.com/maps?q=<?php echo e($__contractSig['signer_lat'] . ',' . $__contractSig['signer_lng']); ?>" target="_blank" class="btn btn-xs btn-outline-primary py-0 px-2" style="font-size:0.74rem;">
+													<i class="fa-solid fa-location-dot mr-1"></i>Voir GPS sur Google Maps (<?php echo e($__contractSig['signer_lat'] . ', ' . $__contractSig['signer_lng']); ?><?php echo !empty($__contractSig['signer_geo_accuracy']) ? ' ±' . (int)$__contractSig['signer_geo_accuracy'] . 'm' : ''; ?>)
+												</a>
+											</div>
+										<?php endif; ?>
+									</div>
+								</div>
+							</div>
+
+							<?php if (!empty($__contractSig['proof_hash'])): ?>
+							<div class="p-2 mb-3" style="background:#ecfdf5; border:1px solid #a7f3d0; border-radius:10px; font-size:0.76rem; color:#065f46;">
+								<strong><i class="fa-solid fa-fingerprint mr-1"></i>Empreinte cryptographique (SHA-256) :</strong>
+								<code style="word-break:break-all;"><?php echo e($__contractSig['proof_hash']); ?></code>
+							</div>
+							<?php endif; ?>
+
+							<h6 style="font-weight:800; font-size:0.86rem;" class="mb-2"><i class="fa-solid fa-list-check mr-1 text-primary"></i>Journal Chronologique des Événements</h6>
+							<div class="table-responsive">
+								<table class="table table-sm table-bordered mb-0" style="font-size:0.76rem;">
+									<thead>
+										<tr>
+											<th>Date &amp; Heure</th>
+											<th>Événement</th>
+											<th>IP</th>
+											<th>Appareil / Téléphone</th>
+											<th>Localisation</th>
+										</tr>
+									</thead>
+									<tbody>
+										<?php
+										$evLabels = [
+											'link_sent'     => ['Lien envoyé (WhatsApp)', 'badge-info'],
+											'link_opened'   => ['Lien ouvert par le client', 'badge-primary'],
+											'otp_requested' => ['Code OTP demandé', 'badge-warning'],
+											'otp_verified'  => ['Code OTP vérifié', 'badge-success'],
+											'geo_captured'  => ['Appareil / GPS capturé', 'badge-secondary'],
+											'signed'        => ['Contrat signé', 'badge-success'],
+										];
+										if (empty($__sigEvents)): ?>
+											<tr><td colspan="5" class="text-center text-muted">Aucun événement détaillé enregistré pour le moment.</td></tr>
+										<?php else: foreach ($__sigEvents as $ev):
+											$metaLbl = $evLabels[$ev['event_type']] ?? [$ev['event_type'], 'badge-light'];
+										?>
+											<tr>
+												<td style="white-space:nowrap;"><?php echo e(date('d/m/Y H:i:s', strtotime((string)$ev['created_at']))); ?></td>
+												<td><span class="badge <?php echo $metaLbl[1]; ?>"><?php echo e($metaLbl[0]); ?></span></td>
+												<td><code><?php echo e($ev['ip_address'] ?: '—'); ?></code></td>
+												<td><?php echo e($ev['device_label'] ?: '—'); ?><?php if (!empty($ev['screen_info'])): ?><br><small class="text-muted"><?php echo e($ev['screen_info'] . ($ev['timezone'] ? ' · ' . $ev['timezone'] : '')); ?></small><?php endif; ?></td>
+												<td>
+													<?php echo e($ev['location_label'] ?: '—'); ?>
+													<?php if (!empty($ev['lat']) && !empty($ev['lng'])): ?>
+														<br><a href="https://www.google.com/maps?q=<?php echo e($ev['lat'] . ',' . $ev['lng']); ?>" target="_blank" style="font-size:0.7rem;"><i class="fa-solid fa-map-pin"></i> Maps</a>
+													<?php endif; ?>
+												</td>
+											</tr>
+										<?php endforeach; endif; ?>
+									</tbody>
+								</table>
+							</div>
+						</div>
+						<div class="modal-footer">
+							<button type="button" class="btn btn-secondary btn-sm" data-dismiss="modal">Fermer</button>
+						</div>
+					</div>
+				</div>
+			</div>
+			<?php endif; ?>
 
 			<?php include("function/footer.php"); ?>
 

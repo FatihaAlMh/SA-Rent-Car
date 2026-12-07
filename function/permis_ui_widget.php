@@ -334,7 +334,8 @@ if ($__mode === 'detail' && $__cid > 0 && isset($conn) && $conn instanceof PDO) 
         if (mode === 'detail') {
             uploadToServer(gpCamSide, dataUrl);
         } else {
-            showMsg('<i class="fa fa-check"></i> Photo ' + gpCamSide.toUpperCase() + ' capturée ! Vous pouvez lancer la <strong>Lecture Auto (OCR)</strong> ou enregistrer le client.', 'success');
+            showMsg('<i class="fa fa-check"></i> Photo ' + gpCamSide.toUpperCase() + ' capturée ! Extraction automatique en cours...', 'info');
+            window.gpPermisRunOCR();
         }
     };
 
@@ -348,7 +349,8 @@ if ($__mode === 'detail' && $__cid > 0 && isset($conn) && $conn instanceof PDO) 
             if (mode === 'detail') {
                 uploadToServer(side, dataUrl);
             } else {
-                showMsg('<i class="fa fa-check"></i> Fichier ' + side.toUpperCase() + ' importé (' + file.name + ').', 'success');
+                showMsg('<i class="fa fa-check"></i> Fichier ' + side.toUpperCase() + ' importé (' + file.name + '). Extraction automatique en cours...', 'info');
+                window.gpPermisRunOCR();
             }
         };
         reader.readAsDataURL(file);
@@ -373,64 +375,147 @@ if ($__mode === 'detail' && $__cid > 0 && isset($conn) && $conn instanceof PDO) 
         var found = {};
         // Moroccan Permis pattern e.g. 05/123456 or 12/345678
         var mPermis = clean.match(/\b\d{2}\s*[\/\-]\s*\d{5,7}\b/);
-        if (mPermis) found.permis = mPermis[0].replace(/\s+/g, '');
+        if (mPermis) found.numpermis = mPermis[0].replace(/\s+/g, '');
         // Moroccan CIN pattern e.g. AB123456 or K123456
-        var mCin = clean.match(/\b[A-Z]{1,2}\d{5,6}\b/);
-        if (mCin) found.cin = mCin[0];
-        // Date pattern DD/MM/YYYY or DD.MM.YYYY
+        var mCin = clean.match(/\b[A-Z]{1,2}\s*\d{5,6}\b/);
+        if (mCin) found.cin = mCin[0].replace(/\s+/g, '');
+        // Dates DD/MM/YYYY or DD.MM.YYYY or DD-MM-YYYY
         var mDates = clean.match(/\b(\d{2})[\/\.\-](\d{2})[\/\.\-](\d{4})\b/g);
         if (mDates && mDates.length > 0) {
-            var p = mDates[0].split(/[\/\.\-]/);
-            found.date_naissance = p[2] + '-' + p[1] + '-' + p[0];
+            var isoDates = mDates.map(function(d){
+                var p = d.split(/[\/\.\-]/);
+                return p[2] + '-' + p[1] + '-' + p[0];
+            }).sort();
+            // Earliest date is typically birth date; later date is typically issue date
+            if (isoDates[0]) found.dns = isoDates[0];
+            if (isoDates.length > 1) found.permisdelev = isoDates[isoDates.length - 1];
+        }
+        // Name / Prenom extraction from lines following "Nom" / "Prénom" or uppercase lines
+        var lines = clean.split('\n').map(function(l){ return l.trim(); }).filter(Boolean);
+        for (var i = 0; i < lines.length; i++) {
+            var mNom = lines[i].match(/(?:Nom|Surname)\s*[:\.\-]?\s*([A-ZÀ-Ÿ\-\s]{2,})/i);
+            if (mNom && !found.nom) found.nom = mNom[1].trim().toUpperCase();
+            var mPre = lines[i].match(/(?:Pr[eé]nom|Given\s*name)\s*[:\.\-]?\s*([A-Za-zÀ-ÿ\-\s]{2,})/i);
+            if (mPre && !found.prenom) found.prenom = mPre[1].trim();
         }
         return found;
     }
 
+    function applyExtractedFields(fields) {
+        if (!fields || typeof fields !== 'object') return [];
+        var filled = [];
+        var map = [
+            ['nom',          'input[name="nom"]',          'Nom'],
+            ['prenom',       'input[name="prenom"]',       'Prénom'],
+            ['numpermis',    'input[name="numpermis"]',    'N° Permis'],
+            ['permisdelev',  'input[name="permisdelev"]',  'Permis délivré'],
+            ['cin',          'input[name="cin"]',          'CIN'],
+            ['dns',          'input[name="dns"]',          'Date naissance'],
+            ['adresse',      'input[name="adresse"]',      'Adresse'],
+            ['ville_client', 'input[name="ville_client"]', 'Ville']
+        ];
+        map.forEach(function(item) {
+            var key = item[0], sel = item[1], label = item[2];
+            var val = fields[key] ? String(fields[key]).trim() : '';
+            if (!val) return;
+            var el = document.querySelector(sel);
+            if (el) {
+                el.value = val;
+                el.dispatchEvent(new Event('change', { bubbles: true }));
+                filled.push(label + ': ' + val);
+            }
+        });
+
+        // Select fields (sexe, nationalite)
+        ['sexe', 'nationalite'].forEach(function(selName) {
+            var val = fields[selName] ? String(fields[selName]).trim() : '';
+            if (!val) return;
+            var el = document.querySelector('select[name="' + selName + '"]');
+            if (el) {
+                for (var i = 0; i < el.options.length; i++) {
+                    if (el.options[i].value.toLowerCase() === val.toLowerCase()) {
+                        el.value = el.options[i].value;
+                        el.dispatchEvent(new Event('change', { bubbles: true }));
+                        if (window.jQuery && window.jQuery.fn && typeof window.jQuery.fn.selectpicker === 'function') {
+                            window.jQuery(el).selectpicker('refresh');
+                        }
+                        filled.push(selName + ': ' + el.options[i].value);
+                        break;
+                    }
+                }
+            }
+        });
+
+        if (fields.raw_text) {
+            var hOcr = document.getElementById('gpOcrText');
+            if (hOcr) hOcr.value = fields.raw_text;
+        }
+        return filled;
+    }
+
     window.gpPermisRunOCR = function() {
         var imgSrc = gpRectoDataUrl || (document.querySelector('#gpRectoPreview img') ? document.querySelector('#gpRectoPreview img').src : null);
-        if (!imgSrc) {
+        var versoSrc = gpVersoDataUrl || (document.querySelector('#gpVersoPreview img') ? document.querySelector('#gpVersoPreview img').src : null);
+        if (!imgSrc && !versoSrc) {
             showMsg('Veuillez d\'abord scanner ou importer le <strong>Recto</strong> du permis.', 'warning');
             return;
         }
-        showMsg('<i class="fa fa-spinner fa-spin"></i> Analyse OCR du permis en cours...', 'info');
-        function runTesseract() {
-            window.Tesseract.recognize(imgSrc, 'fra+eng')
-                .then(function(res){
-                    var txt = (res && res.data && res.data.text) ? res.data.text.trim() : '';
-                    var hOcr = document.getElementById('gpOcrText');
-                    if (hOcr) hOcr.value = txt;
-                    var parsed = parsePermisText(txt);
-                    var filled = [];
-                    if (parsed.permis && document.querySelector('input[name="numpermis"]')) {
-                        document.querySelector('input[name="numpermis"]').value = parsed.permis;
-                        filled.push('N° Permis: ' + parsed.permis);
-                    }
-                    if (parsed.cin && document.querySelector('input[name="cin"]')) {
-                        document.querySelector('input[name="cin"]').value = parsed.cin;
-                        filled.push('CIN: ' + parsed.cin);
-                    }
-                    if (parsed.date_naissance && document.querySelector('input[name="dns"]')) {
-                        document.querySelector('input[name="dns"]').value = parsed.date_naissance;
-                        filled.push('Date naissance: ' + parsed.date_naissance);
-                    }
-                    if (filled.length > 0) {
-                        showMsg('<i class="fa fa-magic"></i> Champs détectés et remplis : <strong>' + filled.join(' · ') + '</strong>', 'success');
-                    } else {
-                        showMsg('<i class="fa fa-info-circle"></i> OCR terminé. Vérifiez et complétez les champs manuellement si besoin.', 'info');
-                    }
-                })
-                .catch(function(err){
-                    showMsg('OCR indisponible : ' + err.message, 'warning');
-                });
+        showMsg('<i class="fa fa-spinner fa-spin"></i> Lecture automatique du permis en cours...', 'info');
+
+        function runTesseractFallback() {
+            function execTess() {
+                window.Tesseract.recognize(imgSrc || versoSrc, 'fra+eng')
+                    .then(function(res){
+                        var txt = (res && res.data && res.data.text) ? res.data.text.trim() : '';
+                        var parsed = parsePermisText(txt);
+                        parsed.raw_text = txt;
+                        var filled = applyExtractedFields(parsed);
+                        if (filled.length > 0) {
+                            showMsg('<i class="fa fa-magic"></i> Champs détectés et remplis : <strong>' + filled.join(' · ') + '</strong>', 'success');
+                        } else {
+                            showMsg('<i class="fa fa-info-circle"></i> OCR terminé. Vérifiez et complétez les champs manuellement si besoin.', 'info');
+                        }
+                    })
+                    .catch(function(err){
+                        showMsg('OCR indisponible : ' + err.message, 'warning');
+                    });
+            }
+            if (window.Tesseract) {
+                execTess();
+            } else {
+                var s = document.createElement('script');
+                s.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
+                s.onload = execTess;
+                s.onerror = function(){ showMsg('Impossible de charger Tesseract OCR (hors-ligne). Vous pouvez quand même enregistrer les photos du permis.', 'warning'); };
+                document.head.appendChild(s);
+            }
         }
-        if (window.Tesseract) {
-            runTesseract();
+
+        // 1. Try fast server-side Gemini Vision OCR first (when GEMINI_API_KEY is configured)
+        if ((imgSrc && imgSrc.indexOf('data:image/') === 0) || (versoSrc && versoSrc.indexOf('data:image/') === 0)) {
+            fetch('api/permis.php?action=ocr_extract', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                credentials: 'same-origin',
+                body: JSON.stringify({
+                    recto_base64: (imgSrc && imgSrc.indexOf('data:image/') === 0) ? imgSrc : '',
+                    verso_base64: (versoSrc && versoSrc.indexOf('data:image/') === 0) ? versoSrc : ''
+                })
+            })
+            .then(function(r){ return r.json(); })
+            .then(function(res){
+                if (res && res.ok && res.ai_used && res.fields) {
+                    var filled = applyExtractedFields(res.fields);
+                    if (filled.length > 0) {
+                        showMsg('<i class="fa fa-wand-magic-sparkles"></i> Permis lu par IA et rempli : <strong>' + filled.join(' · ') + '</strong>', 'success');
+                        return;
+                    }
+                }
+                runTesseractFallback();
+            })
+            .catch(function(){ runTesseractFallback(); });
         } else {
-            var s = document.createElement('script');
-            s.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
-            s.onload = runTesseract;
-            s.onerror = function(){ showMsg('Impossible de charger Tesseract OCR (hors-ligne). Vous pouvez quand même enregistrer les photos du permis.', 'warning'); };
-            document.head.appendChild(s);
+            runTesseractFallback();
         }
     };
 })();

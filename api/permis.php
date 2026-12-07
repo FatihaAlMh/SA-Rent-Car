@@ -500,4 +500,84 @@ if ($action === 'import_csv') {
     ]);
 }
 
+if ($action === 'ocr_extract') {
+    $rectoB64 = trim((string)($in['recto_base64'] ?? ''));
+    $versoB64 = trim((string)($in['verso_base64'] ?? ''));
+    if ($rectoB64 === '' && $versoB64 === '') {
+        gp_json_out(['ok' => false, 'error' => 'Aucune image fournie.'], 400);
+    }
+
+    $apiKey = trim((string)gp_env('GEMINI_API_KEY', ''));
+    if ($apiKey === '' || !function_exists('curl_init')) {
+        gp_json_out(['ok' => true, 'ai_used' => false, 'fields' => new stdClass()]);
+    }
+
+    $extractImgPart = function (string $dataUrl): ?array {
+        if (preg_match('#^data:(image/(?:jpeg|png|webp));base64,(.+)$#is', $dataUrl, $m)) {
+            $raw = base64_decode($m[2], true);
+            if ($raw !== false && strlen($raw) > 100) {
+                return ['inline_data' => ['mime_type' => strtolower($m[1]), 'data' => base64_encode($raw)]];
+            }
+        }
+        return null;
+    };
+
+    $parts = [[
+        'text' => "Tu es un système OCR spécialisé dans les permis de conduire (notamment marocains et internationaux) et cartes d'identité.\n"
+            . "Extrais toutes les informations lisibles sur les images fournies (Recto / Verso) et réponds STRICTEMENT en JSON valide :\n"
+            . "{\n"
+            . "  \"nom\": \"NOM DE FAMILLE EN MAJUSCULES ou vide\",\n"
+            . "  \"prenom\": \"Prénom ou vide\",\n"
+            . "  \"numpermis\": \"N° du permis (ex: 05/123456) ou vide\",\n"
+            . "  \"permisdelev\": \"Date de délivrance au format YYYY-MM-DD ou vide\",\n"
+            . "  \"cin\": \"N° CIN (ex: AB123456) ou vide\",\n"
+            . "  \"dns\": \"Date de naissance au format YYYY-MM-DD ou vide\",\n"
+            . "  \"adresse\": \"Adresse complète si visible ou vide\",\n"
+            . "  \"ville_client\": \"Ville si visible ou vide\",\n"
+            . "  \"sexe\": \"Homme\" | \"Femme\" | \"\",\n"
+            . "  \"nationalite\": \"Marocaine\" | \"Etrangère\" | \"\",\n"
+            . "  \"raw_text\": \"texte brut résumé\"\n"
+            . "}\n"
+            . "Ne devine jamais une donnée illisible : laisse une chaîne vide \"\" si incertain."
+    ]];
+
+    if ($p1 = $extractImgPart($rectoB64)) $parts[] = $p1;
+    if ($p2 = $extractImgPart($versoB64)) $parts[] = $p2;
+    if (count($parts) < 2) {
+        gp_json_out(['ok' => false, 'error' => 'Format image invalide pour OCR.'], 400);
+    }
+
+    $model = trim((string)gp_env('GEMINI_MODEL', 'gemini-2.5-flash')) ?: 'gemini-2.5-flash';
+    $url = 'https://generativelanguage.googleapis.com/v1beta/models/' . rawurlencode($model) . ':generateContent';
+
+    $ch = curl_init($url);
+    curl_setopt_array($ch, [
+        CURLOPT_POST           => true,
+        CURLOPT_HTTPHEADER     => ['Content-Type: application/json', 'x-goog-api-key: ' . $apiKey],
+        CURLOPT_POSTFIELDS     => json_encode([
+            'contents'         => [['parts' => $parts]],
+            'generationConfig' => ['temperature' => 0.0, 'responseMimeType' => 'application/json'],
+        ]),
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_CONNECTTIMEOUT => 6,
+        CURLOPT_TIMEOUT        => 25,
+    ]);
+    $resp = curl_exec($ch);
+    $code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    curl_close($ch);
+
+    if ($code < 200 || $code >= 300 || !is_string($resp)) {
+        gp_json_out(['ok' => true, 'ai_used' => false, 'fields' => new stdClass()]);
+    }
+    $outer = json_decode($resp, true);
+    $txt = (string)($outer['candidates'][0]['content']['parts'][0]['text'] ?? '');
+    $clean = preg_replace('/^```(?:json)?\s*|\s*```$/m', '', trim($txt));
+    $fields = json_decode((string)$clean, true);
+    if (!is_array($fields)) {
+        gp_json_out(['ok' => true, 'ai_used' => false, 'fields' => new stdClass()]);
+    }
+
+    gp_json_out(['ok' => true, 'ai_used' => true, 'fields' => $fields]);
+}
+
 gp_json_out(['ok' => false, 'error' => 'Action non reconnue.'], 400);

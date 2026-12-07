@@ -35,24 +35,69 @@ if (!function_exists('gp_ensure_contract_signatures_table')) {
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
         ");
 
-        // Ensure OTP verification columns exist (idempotent migration)
-        $otpCols = [
-            'otp_phone'        => "ALTER TABLE contract_signatures ADD COLUMN otp_phone VARCHAR(40) NULL AFTER expires_at",
-            'otp_code_hash'    => "ALTER TABLE contract_signatures ADD COLUMN otp_code_hash VARCHAR(255) NULL AFTER otp_phone",
-            'otp_expires_at'   => "ALTER TABLE contract_signatures ADD COLUMN otp_expires_at DATETIME NULL AFTER otp_code_hash",
-            'otp_attempts'     => "ALTER TABLE contract_signatures ADD COLUMN otp_attempts INT NOT NULL DEFAULT 0 AFTER otp_expires_at",
-            'otp_last_sent_at' => "ALTER TABLE contract_signatures ADD COLUMN otp_last_sent_at DATETIME NULL AFTER otp_attempts",
-            'otp_verified_at'  => "ALTER TABLE contract_signatures ADD COLUMN otp_verified_at DATETIME NULL AFTER otp_last_sent_at",
+        // Ensure OTP & Legal Proof / Audit columns exist (idempotent migration)
+        $extraCols = [
+            'otp_phone'         => "ALTER TABLE contract_signatures ADD COLUMN otp_phone VARCHAR(40) NULL AFTER expires_at",
+            'otp_code_hash'     => "ALTER TABLE contract_signatures ADD COLUMN otp_code_hash VARCHAR(255) NULL AFTER otp_phone",
+            'otp_expires_at'    => "ALTER TABLE contract_signatures ADD COLUMN otp_expires_at DATETIME NULL AFTER otp_code_hash",
+            'otp_attempts'      => "ALTER TABLE contract_signatures ADD COLUMN otp_attempts INT NOT NULL DEFAULT 0 AFTER otp_expires_at",
+            'otp_last_sent_at'  => "ALTER TABLE contract_signatures ADD COLUMN otp_last_sent_at DATETIME NULL AFTER otp_attempts",
+            'otp_verified_at'   => "ALTER TABLE contract_signatures ADD COLUMN otp_verified_at DATETIME NULL AFTER otp_last_sent_at",
+            'opened_at'         => "ALTER TABLE contract_signatures ADD COLUMN opened_at DATETIME NULL AFTER otp_verified_at",
+            'last_opened_at'    => "ALTER TABLE contract_signatures ADD COLUMN last_opened_at DATETIME NULL AFTER opened_at",
+            'open_count'        => "ALTER TABLE contract_signatures ADD COLUMN open_count INT NOT NULL DEFAULT 0 AFTER last_opened_at",
+            'opened_ip'         => "ALTER TABLE contract_signatures ADD COLUMN opened_ip VARCHAR(64) NULL AFTER open_count",
+            'opened_location'   => "ALTER TABLE contract_signatures ADD COLUMN opened_location VARCHAR(255) NULL AFTER opened_ip",
+            'opened_device'     => "ALTER TABLE contract_signatures ADD COLUMN opened_device VARCHAR(160) NULL AFTER opened_location",
+            'opened_user_agent' => "ALTER TABLE contract_signatures ADD COLUMN opened_user_agent VARCHAR(255) NULL AFTER opened_device",
+            'signer_device'     => "ALTER TABLE contract_signatures ADD COLUMN signer_device VARCHAR(160) NULL AFTER opened_user_agent",
+            'signer_os'         => "ALTER TABLE contract_signatures ADD COLUMN signer_os VARCHAR(80) NULL AFTER signer_device",
+            'signer_browser'    => "ALTER TABLE contract_signatures ADD COLUMN signer_browser VARCHAR(80) NULL AFTER signer_os",
+            'signer_screen'     => "ALTER TABLE contract_signatures ADD COLUMN signer_screen VARCHAR(40) NULL AFTER signer_browser",
+            'signer_timezone'   => "ALTER TABLE contract_signatures ADD COLUMN signer_timezone VARCHAR(80) NULL AFTER signer_screen",
+            'signer_language'   => "ALTER TABLE contract_signatures ADD COLUMN signer_language VARCHAR(40) NULL AFTER signer_timezone",
+            'signer_location'   => "ALTER TABLE contract_signatures ADD COLUMN signer_location VARCHAR(255) NULL AFTER signer_language",
+            'signer_lat'        => "ALTER TABLE contract_signatures ADD COLUMN signer_lat DECIMAL(10,7) NULL AFTER signer_location",
+            'signer_lng'        => "ALTER TABLE contract_signatures ADD COLUMN signer_lng DECIMAL(10,7) NULL AFTER signer_lat",
+            'signer_geo_accuracy' => "ALTER TABLE contract_signatures ADD COLUMN signer_geo_accuracy INT NULL AFTER signer_lng",
+            'proof_hash'        => "ALTER TABLE contract_signatures ADD COLUMN proof_hash VARCHAR(64) NULL AFTER signer_geo_accuracy",
         ];
         try {
             $existingCols = $conn->query("SHOW COLUMNS FROM contract_signatures")->fetchAll(PDO::FETCH_COLUMN);
-            foreach ($otpCols as $col => $ddl) {
+            foreach ($extraCols as $col => $ddl) {
                 if (!in_array($col, $existingCols, true)) {
                     $conn->exec($ddl);
                 }
             }
         } catch (Throwable $e) {
         }
+
+        // Chronological Legal Proof / Audit Trail table
+        $conn->exec("
+            CREATE TABLE IF NOT EXISTS contract_signature_events (
+                id INT AUTO_INCREMENT PRIMARY KEY,
+                signature_id INT NOT NULL,
+                tenant_id INT NOT NULL,
+                num_contrat VARCHAR(120) NOT NULL,
+                event_type ENUM('link_sent','link_opened','otp_requested','otp_verified','geo_captured','signed') NOT NULL,
+                ip_address VARCHAR(64) NULL,
+                location_label VARCHAR(255) NULL,
+                lat DECIMAL(10,7) NULL,
+                lng DECIMAL(10,7) NULL,
+                geo_accuracy INT NULL,
+                device_label VARCHAR(160) NULL,
+                os_name VARCHAR(80) NULL,
+                browser_name VARCHAR(80) NULL,
+                screen_info VARCHAR(40) NULL,
+                timezone VARCHAR(80) NULL,
+                language VARCHAR(40) NULL,
+                user_agent VARCHAR(255) NULL,
+                referer VARCHAR(255) NULL,
+                created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                KEY idx_sig_ev_sig (signature_id, created_at),
+                KEY idx_sig_ev_tenant (tenant_id, num_contrat)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+        ");
 
         $done = true;
     }
@@ -443,5 +488,258 @@ if (!function_exists('gp_verify_signature_otp')) {
         $_SESSION['gp_sig_otp_verified'][(string)$sigRow['sign_token']] = time();
 
         return ['ok' => true, 'message' => 'Code OTP vérifié avec succès ! Ouverture du contrat...'];
+    }
+}
+
+if (!function_exists('gp_sig_real_ip')) {
+    function gp_sig_real_ip(): string
+    {
+        foreach (['HTTP_CF_CONNECTING_IP', 'HTTP_X_FORWARDED_FOR', 'HTTP_X_REAL_IP', 'REMOTE_ADDR'] as $k) {
+            if (!empty($_SERVER[$k])) {
+                $parts = explode(',', (string)$_SERVER[$k]);
+                $cand = trim($parts[0]);
+                if (filter_var($cand, FILTER_VALIDATE_IP)) {
+                    return substr($cand, 0, 64);
+                }
+            }
+        }
+        return substr((string)($_SERVER['REMOTE_ADDR'] ?? '127.0.0.1'), 0, 64);
+    }
+}
+
+if (!function_exists('gp_sig_parse_device')) {
+    function gp_sig_parse_device(string $ua): array
+    {
+        $deviceType = 'Ordinateur';
+        $model = 'PC / Desktop';
+        $os = 'Inconnu';
+        $browser = 'Navigateur';
+
+        // OS & Phone Model
+        if (preg_match('/iPhone/i', $ua)) {
+            $deviceType = 'Téléphone';
+            $model = 'Apple iPhone';
+            $os = preg_match('/OS\s+([0-9_]+)/i', $ua, $m) ? ('iOS ' . str_replace('_', '.', $m[1])) : 'iOS';
+        } elseif (preg_match('/iPad/i', $ua)) {
+            $deviceType = 'Tablette';
+            $model = 'Apple iPad';
+            $os = preg_match('/OS\s+([0-9_]+)/i', $ua, $m) ? ('iPadOS ' . str_replace('_', '.', $m[1])) : 'iPadOS';
+        } elseif (preg_match('/Android/i', $ua)) {
+            $deviceType = preg_match('/Mobile/i', $ua) ? 'Téléphone' : 'Tablette';
+            $os = preg_match('/Android\s+([0-9\.]+)/i', $ua, $m) ? ('Android ' . $m[1]) : 'Android';
+            if (preg_match('/Android[^;]*;\s*([^;\)]+?)(?:\s+Build\/|\))/i', $ua, $mm)) {
+                $rawModel = trim($mm[1]);
+                if ($rawModel !== '' && strtolower($rawModel) !== 'k') {
+                    $model = substr($rawModel, 0, 60);
+                } else {
+                    $model = 'Téléphone Android';
+                }
+            } else {
+                $model = 'Téléphone Android';
+            }
+        } elseif (preg_match('/Windows NT 10\.0/i', $ua)) {
+            $os = 'Windows 10/11';
+        } elseif (preg_match('/Windows NT/i', $ua)) {
+            $os = 'Windows';
+        } elseif (preg_match('/Macintosh|Mac OS X/i', $ua)) {
+            $model = 'Apple Mac';
+            $os = 'macOS';
+        } elseif (preg_match('/Linux/i', $ua)) {
+            $os = 'Linux';
+        }
+
+        // Browser (including WhatsApp in-app browser)
+        if (preg_match('/WhatsApp/i', $ua)) {
+            $browser = 'WhatsApp (Navigateur intégré)';
+        } elseif (preg_match('/EdgA?\/([0-9\.]+)/i', $ua, $m)) {
+            $browser = 'Edge ' . explode('.', $m[1])[0];
+        } elseif (preg_match('/SamsungBrowser\/([0-9\.]+)/i', $ua, $m)) {
+            $browser = 'Samsung Internet ' . explode('.', $m[1])[0];
+        } elseif (preg_match('/OPR\/([0-9\.]+)/i', $ua, $m)) {
+            $browser = 'Opera ' . explode('.', $m[1])[0];
+        } elseif (preg_match('/CriOS\/([0-9\.]+)/i', $ua, $m)) {
+            $browser = 'Chrome iOS ' . explode('.', $m[1])[0];
+        } elseif (preg_match('/Chrome\/([0-9\.]+)/i', $ua, $m)) {
+            $browser = 'Chrome ' . explode('.', $m[1])[0];
+        } elseif (preg_match('/Firefox\/([0-9\.]+)/i', $ua, $m)) {
+            $browser = 'Firefox ' . explode('.', $m[1])[0];
+        } elseif (preg_match('/Safari\/([0-9\.]+)/i', $ua) && !preg_match('/Chrome/i', $ua)) {
+            $browser = 'Safari';
+        }
+
+        return [
+            'device_type' => $deviceType,
+            'model'       => $model,
+            'os'          => substr($os, 0, 80),
+            'browser'     => substr($browser, 0, 80),
+            'label'       => substr("{$deviceType} · {$model} ({$os}) · {$browser}", 0, 160),
+        ];
+    }
+}
+
+if (!function_exists('gp_sig_geolocate_ip')) {
+    function gp_sig_geolocate_ip(string $ip): array
+    {
+        $isPrivate = !filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE);
+        if ($isPrivate) {
+            return ['label' => 'Réseau local (' . $ip . ')', 'lat' => null, 'lng' => null];
+        }
+
+        $cacheDir = dirname(__DIR__) . '/storage/cache';
+        if (!is_dir($cacheDir)) {
+            @mkdir($cacheDir, 0775, true);
+        }
+        $cacheFile = $cacheDir . '/geo_' . md5($ip) . '.json';
+        if (is_file($cacheFile) && (time() - filemtime($cacheFile)) < 86400) {
+            $cached = json_decode((string)@file_get_contents($cacheFile), true);
+            if (is_array($cached) && !empty($cached['label'])) {
+                return $cached;
+            }
+        }
+
+        $res = ['label' => 'IP ' . $ip, 'lat' => null, 'lng' => null];
+        if (function_exists('curl_init')) {
+            $ch = curl_init('http://ip-api.com/json/' . rawurlencode($ip) . '?fields=status,country,regionName,city,isp,lat,lon&lang=fr');
+            curl_setopt_array($ch, [
+                CURLOPT_RETURNTRANSFER => true,
+                CURLOPT_CONNECTTIMEOUT => 2,
+                CURLOPT_TIMEOUT        => 3,
+            ]);
+            $body = curl_exec($ch);
+            $code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+            curl_close($ch);
+            if ($code === 200 && is_string($body)) {
+                $j = json_decode($body, true);
+                if (is_array($j) && ($j['status'] ?? '') === 'success') {
+                    $parts = array_filter([
+                        trim((string)($j['city'] ?? '')),
+                        trim((string)($j['regionName'] ?? '')),
+                        trim((string)($j['country'] ?? '')),
+                    ]);
+                    $isp = trim((string)($j['isp'] ?? ''));
+                    $label = implode(', ', $parts);
+                    if ($isp !== '') {
+                        $label .= " ({$isp})";
+                    }
+                    $res = [
+                        'label' => substr($label ?: ('IP ' . $ip), 0, 255),
+                        'lat'   => isset($j['lat']) ? round((float)$j['lat'], 7) : null,
+                        'lng'   => isset($j['lon']) ? round((float)$j['lon'], 7) : null,
+                    ];
+                    @file_put_contents($cacheFile, json_encode($res, JSON_UNESCAPED_UNICODE));
+                }
+            }
+        }
+        return $res;
+    }
+}
+
+if (!function_exists('gp_sig_record_event')) {
+    function gp_sig_record_event(PDO $conn, array $sigRow, string $eventType, array $meta = []): array
+    {
+        gp_ensure_contract_signatures_table($conn);
+
+        $sigId = (int)($sigRow['id'] ?? 0);
+        $tid   = (int)($sigRow['tenant_id'] ?? 1);
+        $num   = (string)($sigRow['num_contrat'] ?? '');
+        if ($sigId <= 0) {
+            return [];
+        }
+
+        $ip = gp_sig_real_ip();
+        $ua = substr((string)($_SERVER['HTTP_USER_AGENT'] ?? ''), 0, 255);
+        $ref = substr((string)($_SERVER['HTTP_REFERER'] ?? ''), 0, 255);
+        $dev = gp_sig_parse_device($ua);
+        $geo = gp_sig_geolocate_ip($ip);
+
+        $lat = isset($meta['lat']) && is_numeric($meta['lat']) ? round((float)$meta['lat'], 7) : $geo['lat'];
+        $lng = isset($meta['lng']) && is_numeric($meta['lng']) ? round((float)$meta['lng'], 7) : $geo['lng'];
+        $acc = isset($meta['geo_accuracy']) && is_numeric($meta['geo_accuracy']) ? (int)$meta['geo_accuracy'] : null;
+        $screen = substr(trim((string)($meta['screen'] ?? '')), 0, 40);
+        $tz = substr(trim((string)($meta['timezone'] ?? '')), 0, 80);
+        $lang = substr(trim((string)($meta['language'] ?? ($_SERVER['HTTP_ACCEPT_LANGUAGE'] ?? ''))), 0, 40);
+        if (strpos($lang, ',') !== false) {
+            $lang = trim(explode(',', $lang)[0]);
+        }
+
+        $locLabel = $geo['label'];
+        if (isset($meta['lat']) && is_numeric($meta['lat']) && isset($meta['lng']) && is_numeric($meta['lng'])) {
+            $locLabel = ($geo['label'] && strpos($geo['label'], 'Réseau local') === false)
+                ? ($geo['label'] . ' · GPS vérifié')
+                : sprintf('GPS (%.5f, %.5f)', $lat, $lng);
+        }
+
+        $ins = $conn->prepare("
+            INSERT INTO contract_signature_events
+                (signature_id, tenant_id, num_contrat, event_type, ip_address, location_label, lat, lng, geo_accuracy,
+                 device_label, os_name, browser_name, screen_info, timezone, language, user_agent, referer, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())
+        ");
+        $ins->execute([
+            $sigId, $tid, $num, $eventType, $ip, substr($locLabel, 0, 255), $lat, $lng, $acc,
+            $dev['label'], $dev['os'], $dev['browser'], $screen ?: null, $tz ?: null, $lang ?: null, $ua, $ref ?: null,
+        ]);
+
+        if ($eventType === 'link_opened') {
+            $upd = $conn->prepare("
+                UPDATE contract_signatures
+                SET opened_at = COALESCE(opened_at, NOW()),
+                    last_opened_at = NOW(),
+                    open_count = open_count + 1,
+                    opened_ip = COALESCE(opened_ip, ?),
+                    opened_location = COALESCE(opened_location, ?),
+                    opened_device = COALESCE(opened_device, ?),
+                    opened_user_agent = COALESCE(opened_user_agent, ?)
+                WHERE id = ?
+            ");
+            $upd->execute([$ip, substr($locLabel, 0, 255), $dev['label'], $ua, $sigId]);
+        } elseif ($eventType === 'geo_captured') {
+            $upd = $conn->prepare("
+                UPDATE contract_signatures
+                SET opened_location = ?,
+                    signer_location = COALESCE(signer_location, ?),
+                    signer_lat = COALESCE(?, signer_lat),
+                    signer_lng = COALESCE(?, signer_lng),
+                    signer_geo_accuracy = COALESCE(?, signer_geo_accuracy),
+                    signer_screen = COALESCE(?, signer_screen),
+                    signer_timezone = COALESCE(?, signer_timezone),
+                    signer_language = COALESCE(?, signer_language)
+                WHERE id = ?
+            ");
+            $upd->execute([
+                substr($locLabel, 0, 255), substr($locLabel, 0, 255),
+                $lat, $lng, $acc, $screen ?: null, $tz ?: null, $lang ?: null, $sigId,
+            ]);
+        }
+
+        return [
+            'ip'           => $ip,
+            'location'     => substr($locLabel, 0, 255),
+            'lat'          => $lat,
+            'lng'          => $lng,
+            'geo_accuracy' => $acc,
+            'device'       => $dev['label'],
+            'os'           => $dev['os'],
+            'browser'      => $dev['browser'],
+            'screen'       => $screen ?: null,
+            'timezone'     => $tz ?: null,
+            'language'     => $lang ?: null,
+            'user_agent'   => $ua,
+        ];
+    }
+}
+
+if (!function_exists('gp_sig_get_events')) {
+    function gp_sig_get_events(PDO $conn, int $signatureId, int $tenantId): array
+    {
+        gp_ensure_contract_signatures_table($conn);
+        $st = $conn->prepare("
+            SELECT * FROM contract_signature_events
+            WHERE signature_id = ? AND tenant_id = ?
+            ORDER BY id ASC
+            LIMIT 50
+        ");
+        $st->execute([$signatureId, $tenantId]);
+        return $st->fetchAll(PDO::FETCH_ASSOC);
     }
 }

@@ -55,8 +55,9 @@ try {
         }
 
         $sig = gp_create_or_resend_signature_link($conn, $tid, (int)$contrat['id'], $numContrat, $forceResign);
-        $scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
-        $host   = $_SERVER['HTTP_HOST'] ?? 'localhost:8085';
+        gp_sig_record_event($conn, $sig, 'link_sent');
+        $scheme = (function_exists('gp_is_https') && gp_is_https()) ? 'https' : 'http';
+        $host   = $_SERVER['HTTP_HOST'] ?? 'localhost';
         $signUrl = $scheme . '://' . $host . '/sign_contrat.php?token=' . urlencode((string)$sig['sign_token']);
 
         $rawTel = trim((string)($contrat['tel'] ?? ''));
@@ -142,10 +143,40 @@ try {
         }
 
         $res = gp_verify_signature_otp($conn, $sigRow, $otp);
-        if (empty($res['ok'])) {
+        if (!empty($res['ok'])) {
+            gp_sig_record_event($conn, $sigRow, 'otp_verified', [
+                'screen'       => $_POST['client_screen'] ?? '',
+                'timezone'     => $_POST['client_timezone'] ?? '',
+                'language'     => $_POST['client_language'] ?? '',
+                'lat'          => $_POST['client_lat'] ?? null,
+                'lng'          => $_POST['client_lng'] ?? null,
+                'geo_accuracy' => $_POST['client_geo_accuracy'] ?? null,
+            ]);
+        } else {
             http_response_code(422);
         }
         echo json_encode($res, JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+
+    // 1d. Public client telemetry capture (screen, timezone, language, optional GPS)
+    if ($action === 'capture_client_info') {
+        $token = trim((string)($_POST['token'] ?? ''));
+        $sigRow = $token !== '' ? gp_find_signature_by_token($conn, $token) : null;
+        if (!$sigRow) {
+            http_response_code(404);
+            echo json_encode(['ok' => false, 'message' => 'Lien introuvable.']);
+            exit;
+        }
+        $captured = gp_sig_record_event($conn, $sigRow, 'geo_captured', [
+            'screen'       => $_POST['client_screen'] ?? '',
+            'timezone'     => $_POST['client_timezone'] ?? '',
+            'language'     => $_POST['client_language'] ?? '',
+            'lat'          => $_POST['client_lat'] ?? null,
+            'lng'          => $_POST['client_lng'] ?? null,
+            'geo_accuracy' => $_POST['client_geo_accuracy'] ?? null,
+        ]);
+        echo json_encode(['ok' => true, 'location' => $captured['location'] ?? '', 'device' => $captured['device'] ?? '']);
         exit;
     }
 
@@ -202,22 +233,75 @@ try {
             exit;
         }
 
-        $ip = substr((string)($_SERVER['REMOTE_ADDR'] ?? ''), 0, 64);
-        $ua = substr((string)($_SERVER['HTTP_USER_AGENT'] ?? ''), 0, 255);
+        $meta = gp_sig_record_event($conn, $sigRow, 'signed', [
+            'screen'       => $_POST['client_screen'] ?? '',
+            'timezone'     => $_POST['client_timezone'] ?? '',
+            'language'     => $_POST['client_language'] ?? '',
+            'lat'          => $_POST['client_lat'] ?? null,
+            'lng'          => $_POST['client_lng'] ?? null,
+            'geo_accuracy' => $_POST['client_geo_accuracy'] ?? null,
+        ]);
+
+        $signedAtSql = date('Y-m-d H:i:s');
+        $proofPayload = implode('|', [
+            (string)$sigRow['tenant_id'],
+            (string)$sigRow['num_contrat'],
+            $signerName,
+            $signedAtSql,
+            (string)($meta['ip'] ?? ''),
+            (string)($meta['device'] ?? ''),
+            (string)($meta['location'] ?? ''),
+            $safeFile,
+        ]);
+        $proofHash = hash('sha256', $proofPayload);
 
         $upd = $conn->prepare("
             UPDATE contract_signatures
-            SET status = 'signed', signer_name = ?, signer_ip = ?, signer_user_agent = ?,
-                signature_file = ?, signed_at = NOW()
+            SET status = 'signed',
+                signer_name = ?,
+                signer_ip = ?,
+                signer_user_agent = ?,
+                signer_device = ?,
+                signer_os = ?,
+                signer_browser = ?,
+                signer_screen = COALESCE(?, signer_screen),
+                signer_timezone = COALESCE(?, signer_timezone),
+                signer_language = COALESCE(?, signer_language),
+                signer_location = ?,
+                signer_lat = COALESCE(?, signer_lat),
+                signer_lng = COALESCE(?, signer_lng),
+                signer_geo_accuracy = COALESCE(?, signer_geo_accuracy),
+                proof_hash = ?,
+                signature_file = ?,
+                signed_at = ?
             WHERE id = ?
         ");
-        $upd->execute([$signerName, $ip, $ua, $safeFile, (int)$sigRow['id']]);
+        $upd->execute([
+            $signerName,
+            $meta['ip'] ?? '',
+            $meta['user_agent'] ?? '',
+            $meta['device'] ?? null,
+            $meta['os'] ?? null,
+            $meta['browser'] ?? null,
+            $meta['screen'] ?? null,
+            $meta['timezone'] ?? null,
+            $meta['language'] ?? null,
+            $meta['location'] ?? null,
+            $meta['lat'] ?? null,
+            $meta['lng'] ?? null,
+            $meta['geo_accuracy'] ?? null,
+            $proofHash,
+            $safeFile,
+            $signedAtSql,
+            (int)$sigRow['id'],
+        ]);
 
         echo json_encode([
             'ok'             => true,
             'message'        => 'Merci ! Votre contrat a été signé électroniquement et transmis instantanément à l\'agence.',
             'signature_file' => 'image/signatures/' . $safeFile,
-            'signed_at'      => date('d/m/Y H:i'),
+            'signed_at'      => date('d/m/Y H:i', strtotime($signedAtSql)),
+            'proof_hash'     => $proofHash,
         ]);
         exit;
     }

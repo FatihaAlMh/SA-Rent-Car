@@ -41,6 +41,14 @@ if (!$sig) {
         } else {
             $company = gp_get_tenant_company_vars($conn, $tid);
             $cgl     = gp_get_active_cgl($conn, $tid);
+
+            // Record legal open proof immediately (once per session per token, or always on fresh visit)
+            $openKey = 'gp_sig_opened_' . (string)$sig['sign_token'];
+            if (empty($_SESSION[$openKey])) {
+                gp_sig_record_event($conn, $sig, 'link_opened');
+                $_SESSION[$openKey] = time();
+                $sig = gp_find_signature_by_token($conn, $token) ?: $sig;
+            }
         }
     }
 }
@@ -473,6 +481,14 @@ $hasPhone    = $contrat && trim((string)($contrat['client_tel'] ?? '')) !== '';
 
             var fd = new URLSearchParams(new FormData(this));
             fd.set('signature_data', canvas.toDataURL('image/png'));
+            if (window.__gpClientProof) {
+                fd.set('client_screen', window.__gpClientProof.screen || '');
+                fd.set('client_timezone', window.__gpClientProof.timezone || '');
+                fd.set('client_language', window.__gpClientProof.language || '');
+                if (window.__gpClientProof.lat != null) fd.set('client_lat', String(window.__gpClientProof.lat));
+                if (window.__gpClientProof.lng != null) fd.set('client_lng', String(window.__gpClientProof.lng));
+                if (window.__gpClientProof.geo_accuracy != null) fd.set('client_geo_accuracy', String(window.__gpClientProof.geo_accuracy));
+            }
 
             fetch('api/contract_signature.php', {
                 method: 'POST',
@@ -501,5 +517,53 @@ $hasPhone    = $contrat && trim((string)($contrat['client_tel'] ?? '')) !== '';
         });
     })();
     </script>
+    <?php if ($sig && $contrat): ?>
+    <script>
+    (function () {
+        var proof = {
+            screen: (window.screen ? (window.screen.width + 'x' + window.screen.height + (window.devicePixelRatio ? ' @' + window.devicePixelRatio + 'x' : '')) : ''),
+            timezone: (Intl && Intl.DateTimeFormat ? (Intl.DateTimeFormat().resolvedOptions().timeZone || '') : ''),
+            language: navigator.language || '',
+            lat: null,
+            lng: null,
+            geo_accuracy: null
+        };
+        window.__gpClientProof = proof;
+
+        function sendTelemetry() {
+            var fd = new URLSearchParams();
+            fd.set('_csrf', <?php echo json_encode($csrf); ?>);
+            fd.set('action', 'capture_client_info');
+            fd.set('token', <?php echo json_encode($token); ?>);
+            fd.set('client_screen', proof.screen);
+            fd.set('client_timezone', proof.timezone);
+            fd.set('client_language', proof.language);
+            if (proof.lat !== null) fd.set('client_lat', String(proof.lat));
+            if (proof.lng !== null) fd.set('client_lng', String(proof.lng));
+            if (proof.geo_accuracy !== null) fd.set('client_geo_accuracy', String(proof.geo_accuracy));
+            fetch('api/contract_signature.php', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
+                body: fd.toString()
+            }).catch(function () {});
+        }
+
+        // Send device/screen/timezone proof immediately, then upgrade with exact GPS if client allows
+        sendTelemetry();
+        if (navigator.geolocation) {
+            navigator.geolocation.getCurrentPosition(
+                function (pos) {
+                    proof.lat = pos.coords.latitude;
+                    proof.lng = pos.coords.longitude;
+                    proof.geo_accuracy = Math.round(pos.coords.accuracy || 0);
+                    sendTelemetry();
+                },
+                function () {},
+                { enableHighAccuracy: true, timeout: 8000, maximumAge: 60000 }
+            );
+        }
+    })();
+    </script>
+    <?php endif; ?>
 </body>
 </html>
