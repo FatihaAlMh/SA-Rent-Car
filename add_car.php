@@ -484,14 +484,22 @@ $(document).ready(function(){
 										</div>
 										
 										<div class="col-xl-4 col-lg-4 col-md-4 col-sm-4 col-12">
-											<div class="form-group" >
-												<label for="etat_voiture">Etat Voiture</label>
+											<div class="form-group">
+												<label for="etat_achat">État Voiture (Origine)</label>
+												<select class="form-control selectpicker required" id="etat_achat" name="etat_achat">
+													<option value="Neuve (Maison)">Neuve (Maison)</option>
+													<option value="Occasion">Occasion</option>
+												</select>
+											</div>
+										</div>
+										<div class="col-xl-4 col-lg-4 col-md-4 col-sm-4 col-12">
+											<div class="form-group">
+												<label for="etat_voiture">Statut dans le parc</label>
 												<select class="form-control selectpicker required" id="etat_voiture" data-live-search="true" name="etat_voiture">
-												<option value="Park">Parc</option>
-												<option value="reparation">Reparation</option>
+												<option value="Park">Parc (Disponible)</option>
+												<option value="reparation">Réparation</option>
 												<option value="vendu">Vendu</option>
-												<option value="Reforme">Reforme</option>
-												
+												<option value="Reforme">Réformé</option>
 											</select>
 											</div>
 										</div>
@@ -547,8 +555,9 @@ $(document).ready(function(){
 										
 										<div class="col-xl-6 col-lg-6 col-md-6 col-sm-6 col-12">
 											<div class="form-group">
-												<label for="autorisation">Autorisation<small style="color: red;">*</small></label>
+												<label for="autorisation">Autorisation (Circulation / Location)<small style="color: red;">*</small></label>
 												<input type="date" class="form-control form-control-lg required" placeholder="Autorisation" id="autorisation" name="autorisation">
+												<small class="form-text text-muted">Date d'expiration de la carte d'autorisation de location (Transport / NARSA).</small>
 											</div>
 										</div>
 										
@@ -596,15 +605,15 @@ $(document).ready(function(){
 										
 										<div class="col-xl-4 col-lg-4 col-md-4 col-sm-4 col-12">
 											<div class="form-group">
-												<label for="mois_rester">Mois rester<small style="color: red;">*</small></label>
-												<input type="number" class="form-control form-control-lg required" id="mois_rester" placeholder="Mois rester" name="mois_rester" min="0" step="1">
+												<label for="mois_rester">Durée du crédit (mois)<small style="color: red;">*</small></label>
+												<input type="number" class="form-control form-control-lg required" id="mois_rester" placeholder="Ex: 48 mois" name="mois_rester" min="0" step="1" value="0">
 											</div>
 										</div>
 										
 										<div class="col-xl-4 col-lg-4 col-md-4 col-sm-4 col-12">
 											<div class="form-group">
-												<label for="montant_mois_rester">Montant de chaque mois</label>
-												<input type="number" class="form-control form-control-lg" id="montant_mois_rester" placeholder="Montant de chaque mois" name="montant_mois_rester" min="0"  disabled>
+												<label for="montant_mois_rester">Montant de chaque mois (Traite)</label>
+												<input type="number" class="form-control form-control-lg" id="montant_mois_rester" placeholder="Saisir le montant mensuel" name="montant_mois_rester" min="0" step="0.01" value="0.00">
 											</div>
 										</div>
 										
@@ -719,32 +728,7 @@ $(document).ready(function(){
 		<script src="js/jquery.easing.1.3.js"></script>
 		<script src="vendor/notify/notify.js"></script>
 		<script src="vendor/notify/notify-custom.js"></script>
-		<script>
-		    
-var first = document.getElementById('prixd');
-var second = document.getElementById('montant_avance_achat');
-var thred = document.getElementById('mois_rester');
-
-var result = document.getElementById('montant_mois_rester');
-
-first.addEventListener("input", sum);
-second.addEventListener("input", sum);
-thred.addEventListener("input", sum);
-
-function sum() {
-  
- var one = parseFloat(first.value) || 0;
-var two = parseFloat(second.value) || 0;
-var three = parseFloat(thred.value) || 0;
- 
-  var prixrest=one-two;
-var add = prixrest/three;
-
-result.value =  add;
-
-}
-
-		</script>
+		<!-- Montant de chaque mois saisi manuellement (aucun calcul automatique) -->
 		
 		
  

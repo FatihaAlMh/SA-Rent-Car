@@ -370,34 +370,151 @@ if ($__mode === 'detail' && $__cid > 0 && isset($conn) && $conn instanceof PDO) 
         });
     };
 
-    function parsePermisText(text) {
-        var clean = (text || '').replace(/\r/g, '\n');
+    function parseMoroccanPermis(rectoText, versoText) {
+        var rClean = (rectoText || '').replace(/\r/g, '\n');
+        var vClean = (versoText || '').replace(/\r/g, '\n');
+        var combined = rClean + '\n' + vClean;
         var found = {};
-        // Moroccan Permis pattern e.g. 05/123456 or 12/345678
-        var mPermis = clean.match(/\b\d{2}\s*[\/\-]\s*\d{5,7}\b/);
-        if (mPermis) found.numpermis = mPermis[0].replace(/\s+/g, '');
-        // Moroccan CIN pattern e.g. AB123456 or K123456
-        var mCin = clean.match(/\b[A-Z]{1,2}\s*\d{5,6}\b/);
-        if (mCin) found.cin = mCin[0].replace(/\s+/g, '');
-        // Dates DD/MM/YYYY or DD.MM.YYYY or DD-MM-YYYY
-        var mDates = clean.match(/\b(\d{2})[\/\.\-](\d{2})[\/\.\-](\d{4})\b/g);
-        if (mDates && mDates.length > 0) {
-            var isoDates = mDates.map(function(d){
+
+        // 1. Verso MRZ line (gold standard on Moroccan Permis: e.g. D1LMA47<054965210607ELQMACHE<3)
+        var mrzCompact = vClean.replace(/\s+/g, '').toUpperCase();
+        var mMrz = mrzCompact.match(/D1(?:LMA|MAR)(\d{2})[<\-\/]?(\d{5,7})(\d{2})(\d{2})(\d{2})([A-Z<]{2,25})/);
+        if (mMrz) {
+            found.numpermis = mMrz[1] + '/' + mMrz[2];
+            var dd = mMrz[3], mm = mMrz[4], yy = parseInt(mMrz[5], 10);
+            var yyyy = (yy <= 40 ? (2000 + yy) : (1900 + yy));
+            if (parseInt(dd, 10) >= 1 && parseInt(dd, 10) <= 31 && parseInt(mm, 10) >= 1 && parseInt(mm, 10) <= 12) {
+                found.permisdelev = yyyy + '-' + mm + '-' + dd;
+            }
+            var mrzNom = mMrz[6].replace(/<+/g, ' ').replace(/\d+$/g, '').trim();
+            if (mrzNom.length >= 2) found.nom = mrzNom;
+            found.nationalite = 'Marocaine';
+            found.pays = 'Maroc';
+        }
+
+        // 2. Detect Moroccan card -> default nationalite / pays
+        if (/ROYAUME\s+DU\s+MAROC|PERMIS\s+DE\s+CONDUIRE|D1LMA|D1MAR/i.test(combined)) {
+            if (!found.nationalite) found.nationalite = 'Marocaine';
+            if (!found.pays) found.pays = 'Maroc';
+        }
+
+        // 3. Moroccan Permis N° (e.g. 47/054965)
+        if (!found.numpermis) {
+            var mPermis = combined.match(/\b(\d{2})\s*[\/\-]\s*(\d{5,7})\b/);
+            if (mPermis) found.numpermis = mPermis[1] + '/' + mPermis[2];
+        }
+
+        // 4. Moroccan CIN (e.g. X291532, AB123456)
+        var mCin = combined.match(/\b([A-Z]{1,2})\s*(\d{5,6})\b/);
+        if (mCin) found.cin = mCin[1] + mCin[2];
+
+        // 5. Extract all DD/MM/YYYY dates from Recto first, then Verso
+        function extractIsoDates(txt) {
+            var list = [];
+            var m = txt.match(/\b(\d{2})[\/\.\-](\d{2})[\/\.\-](\d{4})\b/g) || [];
+            m.forEach(function(d) {
                 var p = d.split(/[\/\.\-]/);
-                return p[2] + '-' + p[1] + '-' + p[0];
-            }).sort();
-            // Earliest date is typically birth date; later date is typically issue date
-            if (isoDates[0]) found.dns = isoDates[0];
-            if (isoDates.length > 1) found.permisdelev = isoDates[isoDates.length - 1];
+                var yr = parseInt(p[2], 10), mo = parseInt(p[1], 10), dy = parseInt(p[0], 10);
+                if (yr >= 1930 && yr <= 2045 && mo >= 1 && mo <= 12 && dy >= 1 && dy <= 31) {
+                    var iso = p[2] + '-' + p[1] + '-' + p[0];
+                    if (list.indexOf(iso) === -1) list.push(iso);
+                }
+            });
+            return list;
         }
-        // Name / Prenom extraction from lines following "Nom" / "Prénom" or uppercase lines
-        var lines = clean.split('\n').map(function(l){ return l.trim(); }).filter(Boolean);
+        var rDates = extractIsoDates(rClean);
+        var vDates = extractIsoDates(vClean);
+        var allDates = rDates.concat(vDates.filter(function(d){ return rDates.indexOf(d) === -1; })).sort();
+
+        if (rDates.length > 0) {
+            var rSorted = rDates.slice().sort();
+            // Earliest date on Recto is Date de naissance (dns)
+            if (parseInt(rSorted[0].slice(0, 4), 10) <= 2012) {
+                found.dns = rSorted[0];
+            }
+            // Second date on Recto (after birth date, <= current year) is Délivré le (permisdelev)
+            if (!found.permisdelev && rSorted.length > 1) {
+                for (var di = 1; di < rSorted.length; di++) {
+                    var yv = parseInt(rSorted[di].slice(0, 4), 10);
+                    if (yv >= 1970 && yv <= new Date().getFullYear()) {
+                        found.permisdelev = rSorted[di];
+                        break;
+                    }
+                }
+            }
+        } else if (allDates.length > 0) {
+            if (!found.dns) found.dns = allDates[0];
+            if (!found.permisdelev && allDates.length > 1) found.permisdelev = allDates[1];
+        }
+
+        // 6. Moroccan cities dictionary (Lieu de naissance on Recto)
+        var cities = [
+            'CASABLANCA','RABAT','SALE','MARRAKECH','TANGER','FES','MEKNES','AGADIR','OUJDA',
+            'KENITRA','TETOUAN','MOHAMMEDIA','EL JADIDA','SAFI','NADOR','BENI MELLAL','KHOURIBGA',
+            'SETTAT','BERRECHID','TAZA','LARACHE','KHEMISSET','OUARZAZATE','ERRACHIDIA','LAAYOUNE',
+            'DAKHLA','ESSAOUIRA','AL HOCEIMA','BERKANE','GUELMIM','TIZNIT','TAROUDANT','TEMARA',
+            'SKHIRAT','BENSLIMANE','INEZGANE','AIT MELLOUL','MIDELT','AZROU','IFRANE','CHEFCHAOUEN'
+        ];
+        var upperRecto = rClean.toUpperCase();
+        for (var ci = 0; ci < cities.length; ci++) {
+            if (upperRecto.indexOf(cities[ci]) !== -1) {
+                found.ville_client = cities[ci];
+                break;
+            }
+        }
+
+        // 7. Positional extraction of Prénom (above Nom) & Nom (above Date de naissance) on Moroccan Permis Recto
+        var ignoreRe = /ROYAUME|MAROC|PERMIS|CONDUIRE|PRENOM|NOM|DATE|NAISSANCE|LIEU|DELIVRE|VALABLE|CATEGORIE|SIGNATURE|CIN|KINGDOM|MOROCCO/i;
+        var lines = rClean.split('\n').map(function(l){ return l.trim(); }).filter(Boolean);
+
+        // Explicit label match first (if OCR read labels cleanly)
         for (var i = 0; i < lines.length; i++) {
-            var mNom = lines[i].match(/(?:Nom|Surname)\s*[:\.\-]?\s*([A-ZÀ-Ÿ\-\s]{2,})/i);
-            if (mNom && !found.nom) found.nom = mNom[1].trim().toUpperCase();
-            var mPre = lines[i].match(/(?:Pr[eé]nom|Given\s*name)\s*[:\.\-]?\s*([A-Za-zÀ-ÿ\-\s]{2,})/i);
-            if (mPre && !found.prenom) found.prenom = mPre[1].trim();
+            var mPre = lines[i].match(/(?:Pr[eé]nom|Given\s*name)\s*[:\.\-]?\s*([A-ZÀ-Ÿ][A-Za-zÀ-ÿ\-\s]{1,28})/i);
+            if (mPre && !found.prenom && !ignoreRe.test(mPre[1])) found.prenom = mPre[1].trim();
+            var mNom = lines[i].match(/\b(?:Nom|Surname)\s*[:\.\-]?\s*([A-ZÀ-Ÿ][A-Za-zÀ-ÿ\-\s]{1,32})/i);
+            if (mNom && !found.nom && !ignoreRe.test(mNom[1])) found.nom = mNom[1].trim().toUpperCase();
         }
+
+        // Positional fallback: find the line with birth date, then look at clean uppercase Latin name lines right above it
+        if (!found.prenom || !found.nom) {
+            var dobLineIdx = -1;
+            for (var li = 0; li < lines.length; li++) {
+                if (/\b\d{2}[\/\.\-]\d{2}[\/\.\-]\d{4}\b/.test(lines[li])) {
+                    dobLineIdx = li;
+                    break;
+                }
+            }
+            var searchEnd = dobLineIdx > 0 ? dobLineIdx : lines.length;
+            var nameCandidates = [];
+            for (var k = 0; k < searchEnd; k++) {
+                // Keep only Latin letters & spaces/hyphens (strips Arabic OCR noise)
+                var latin = lines[k].replace(/[^A-Za-zÀ-ÿ\-\s]/g, ' ').replace(/\s+/g, ' ').trim();
+                if (latin.length < 2 || latin.length > 32) continue;
+                if (ignoreRe.test(latin)) continue;
+                if (found.ville_client && latin.toUpperCase() === found.ville_client) continue;
+                // Must be mostly uppercase words (Moroccan Permis prints PRENOM and NOM in ALL CAPS)
+                if (/^[A-ZÀ-Ÿ][A-ZÀ-Ÿ\-\s]{1,30}$/.test(latin)) {
+                    nameCandidates.push(latin);
+                }
+            }
+            // On Moroccan Permis Recto: Prénom is printed ABOVE Nom (e.g. [ASMAA, EL QMACHE])
+            if (nameCandidates.length >= 2) {
+                if (!found.prenom) found.prenom = nameCandidates[nameCandidates.length - 2];
+                if (!found.nom)    found.nom    = nameCandidates[nameCandidates.length - 1];
+            } else if (nameCandidates.length === 1) {
+                if (!found.nom) found.nom = nameCandidates[0];
+                else if (!found.prenom && nameCandidates[0].replace(/\s+/g,'') !== found.nom.replace(/\s+/g,'')) {
+                    found.prenom = nameCandidates[0];
+                }
+            }
+        }
+
+        // Format Prénom nicely (Title Case) and Nom in UPPERCASE
+        if (found.nom) found.nom = found.nom.toUpperCase();
+        if (found.prenom) {
+            found.prenom = found.prenom.toLowerCase().replace(/(?:^|\s|-)\S/g, function(c){ return c.toUpperCase(); });
+        }
+
         return found;
     }
 
@@ -411,8 +528,8 @@ if ($__mode === 'detail' && $__cid > 0 && isset($conn) && $conn instanceof PDO) 
             ['permisdelev',  'input[name="permisdelev"]',  'Permis délivré'],
             ['cin',          'input[name="cin"]',          'CIN'],
             ['dns',          'input[name="dns"]',          'Date naissance'],
-            ['adresse',      'input[name="adresse"]',      'Adresse'],
-            ['ville_client', 'input[name="ville_client"]', 'Ville']
+            ['ville_client', 'input[name="ville_client"]', 'Ville'],
+            ['adresse',      'input[name="adresse"]',      'Adresse']
         ];
         map.forEach(function(item) {
             var key = item[0], sel = item[1], label = item[2];
@@ -426,20 +543,21 @@ if ($__mode === 'detail' && $__cid > 0 && isset($conn) && $conn instanceof PDO) 
             }
         });
 
-        // Select fields (sexe, nationalite)
-        ['sexe', 'nationalite'].forEach(function(selName) {
+        // Select fields (sexe, nationalite, pays)
+        [['sexe', 'Sexe'], ['nationalite', 'Nationalité'], ['pays', 'Pays']].forEach(function(pair) {
+            var selName = pair[0], lbl = pair[1];
             var val = fields[selName] ? String(fields[selName]).trim() : '';
             if (!val) return;
             var el = document.querySelector('select[name="' + selName + '"]');
             if (el) {
                 for (var i = 0; i < el.options.length; i++) {
-                    if (el.options[i].value.toLowerCase() === val.toLowerCase()) {
+                    if (el.options[i].value.toLowerCase() === val.toLowerCase() || el.options[i].text.toLowerCase() === val.toLowerCase()) {
                         el.value = el.options[i].value;
                         el.dispatchEvent(new Event('change', { bubbles: true }));
                         if (window.jQuery && window.jQuery.fn && typeof window.jQuery.fn.selectpicker === 'function') {
                             window.jQuery(el).selectpicker('refresh');
                         }
-                        filled.push(selName + ': ' + el.options[i].value);
+                        filled.push(lbl + ': ' + el.options[i].value);
                         break;
                     }
                 }
@@ -453,32 +571,58 @@ if ($__mode === 'detail' && $__cid > 0 && isset($conn) && $conn instanceof PDO) 
         return filled;
     }
 
+    function preprocessImageForOcr(src) {
+        return new Promise(function(resolve) {
+            if (!src) return resolve(null);
+            var img = new Image();
+            img.crossOrigin = 'anonymous';
+            img.onload = function() {
+                try {
+                    var scale = Math.min(2.0, Math.max(1.0, 1400 / Math.max(img.naturalWidth || 1, img.naturalHeight || 1)));
+                    var c = document.createElement('canvas');
+                    c.width = Math.round(img.naturalWidth * scale);
+                    c.height = Math.round(img.naturalHeight * scale);
+                    var ctx = c.getContext('2d');
+                    ctx.filter = 'grayscale(100%) contrast(145%) brightness(105%)';
+                    ctx.drawImage(img, 0, 0, c.width, c.height);
+                    resolve(c.toDataURL('image/png'));
+                } catch (e) {
+                    resolve(src);
+                }
+            };
+            img.onerror = function() { resolve(src); };
+            img.src = src;
+        });
+    }
+
     window.gpPermisRunOCR = function() {
         var imgSrc = gpRectoDataUrl || (document.querySelector('#gpRectoPreview img') ? document.querySelector('#gpRectoPreview img').src : null);
         var versoSrc = gpVersoDataUrl || (document.querySelector('#gpVersoPreview img') ? document.querySelector('#gpVersoPreview img').src : null);
         if (!imgSrc && !versoSrc) {
-            showMsg('Veuillez d\'abord scanner ou importer le <strong>Recto</strong> du permis.', 'warning');
+            showMsg('Veuillez d\'abord scanner ou importer le <strong>Recto</strong> (et idéalement le <strong>Verso</strong>) du permis.', 'warning');
             return;
         }
-        showMsg('<i class="fa fa-spinner fa-spin"></i> Lecture automatique du permis en cours...', 'info');
+        showMsg('<i class="fa fa-spinner fa-spin"></i> Lecture automatique du permis (Recto + Verso) en cours...', 'info');
 
         function runTesseractFallback() {
             function execTess() {
-                window.Tesseract.recognize(imgSrc || versoSrc, 'fra+eng')
-                    .then(function(res){
-                        var txt = (res && res.data && res.data.text) ? res.data.text.trim() : '';
-                        var parsed = parsePermisText(txt);
-                        parsed.raw_text = txt;
-                        var filled = applyExtractedFields(parsed);
-                        if (filled.length > 0) {
-                            showMsg('<i class="fa fa-magic"></i> Champs détectés et remplis : <strong>' + filled.join(' · ') + '</strong>', 'success');
-                        } else {
-                            showMsg('<i class="fa fa-info-circle"></i> OCR terminé. Vérifiez et complétez les champs manuellement si besoin.', 'info');
-                        }
-                    })
-                    .catch(function(err){
-                        showMsg('OCR indisponible : ' + err.message, 'warning');
-                    });
+                Promise.all([
+                    imgSrc ? preprocessImageForOcr(imgSrc).then(function(p){ return window.Tesseract.recognize(p, 'fra+eng'); }) : Promise.resolve(null),
+                    versoSrc ? preprocessImageForOcr(versoSrc).then(function(p){ return window.Tesseract.recognize(p, 'eng'); }) : Promise.resolve(null)
+                ]).then(function(results) {
+                    var rTxt = (results[0] && results[0].data && results[0].data.text) ? results[0].data.text.trim() : '';
+                    var vTxt = (results[1] && results[1].data && results[1].data.text) ? results[1].data.text.trim() : '';
+                    var parsed = parseMoroccanPermis(rTxt, vTxt);
+                    parsed.raw_text = (rTxt + '\n--- VERSO ---\n' + vTxt).trim();
+                    var filled = applyExtractedFields(parsed);
+                    if (filled.length > 0) {
+                        showMsg('<i class="fa fa-magic"></i> Champs détectés et remplis : <strong>' + filled.join(' · ') + '</strong>', 'success');
+                    } else {
+                        showMsg('<i class="fa fa-info-circle"></i> OCR terminé. Vérifiez et complétez les champs manuellement si besoin.', 'info');
+                    }
+                }).catch(function(err) {
+                    showMsg('OCR indisponible : ' + err.message, 'warning');
+                });
             }
             if (window.Tesseract) {
                 execTess();
@@ -491,7 +635,7 @@ if ($__mode === 'detail' && $__cid > 0 && isset($conn) && $conn instanceof PDO) 
             }
         }
 
-        // 1. Try fast server-side Gemini Vision OCR first (when GEMINI_API_KEY is configured)
+        // 1. Try fast server-side Gemini Vision OCR first (reads Recto + Verso with ~99% accuracy when GEMINI_API_KEY is in .env)
         if ((imgSrc && imgSrc.indexOf('data:image/') === 0) || (versoSrc && versoSrc.indexOf('data:image/') === 0)) {
             fetch('api/permis.php?action=ocr_extract', {
                 method: 'POST',

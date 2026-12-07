@@ -25,15 +25,28 @@ if (isset($_POST['insert'])) {
             $visit_tech=$_POST["visit_tech"]; 
             $vidange=$_POST["vidange"];
             $chaine_distr=$_POST["chaine_distr"];
-            $etat_voiture=$_POST["etat_voiture"];
+            $etat_voiture=$_POST["etat_voiture"] ?? 'Park';
+            $etat_achat=$_POST["etat_achat"] ?? 'Neuve (Maison)';
             $cartegrise=$_POST["cartegrise"];
             $vignette=$_POST["vignette"];
             $autorisation=$_POST["autorisation"];
             $montant_avance_achat=$_POST["montant_avance_achat"];
             $mois_rester=$_POST["mois_rester"];
+            $montant_traite=(float)($_POST["montant_mois_rester"] ?? 0);
             $date_traite=$_POST["date_traite"];
             $code_doc=$_GET["v"] ?? '';
             $redirect=$LastAutoIncrement_vehicule;
+
+            // Ensure etat_achat & montant_traite columns exist (idempotent)
+            try {
+                $__vCols = $conn->query("SHOW COLUMNS FROM `vehicule`")->fetchAll(PDO::FETCH_COLUMN);
+                if (!in_array('etat_achat', $__vCols, true)) {
+                    $conn->exec("ALTER TABLE `vehicule` ADD COLUMN `etat_achat` VARCHAR(40) NULL DEFAULT 'Neuve (Maison)' AFTER `etat_car`");
+                }
+                if (!in_array('montant_traite', $__vCols, true)) {
+                    $conn->exec("ALTER TABLE `vehicule` ADD COLUMN `montant_traite` DECIMAL(13,2) NULL DEFAULT 0.00 AFTER `mois_rester`");
+                }
+            } catch (Throwable $e) {}
             
              
     
@@ -61,12 +74,12 @@ if (isset($_POST['insert'])) {
                         
             $sql = "INSERT INTO `vehicule`(`matricule`, `marque`, `modele`, `Carburant`, `num_chas`, `date_achat`, 
             `assurance`, `visit_tech`, `cartegrise`, `vignette`, `autorisation`, `vidange`, `chaine_distr`, `km_compteur`,
-            `nbr_porte_vehicule`, `prix_achat`, `montant_avance_achat`, `mois_rester`, 
-             `date_traite`, `couleur`, `prix_jour`, `id_agence`, `id_categorie`, `image`, `etat_car`, `code_doc`) 
+            `nbr_porte_vehicule`, `prix_achat`, `montant_avance_achat`, `mois_rester`, `montant_traite`,
+             `date_traite`, `couleur`, `prix_jour`, `id_agence`, `id_categorie`, `image`, `etat_car`, `etat_achat`, `code_doc`) 
              VALUES (:matricule, :marque, :modele, :Carburant, :num_chas, :date_achat, 
             :assurance, :visit_tech, :cartegrise, :vignette, :autorisation, :vidange, :chaine_distr, :km_compteur,
-            :nbr_porte_vehicule, :prix_achat, :montant_avance_achat, :mois_rester, 
-             :date_traite, :couleur, :prix_jour, :id_agence, :id_categorie, :image, :etat_car, :code_doc)";
+            :nbr_porte_vehicule, :prix_achat, :montant_avance_achat, :mois_rester, :montant_traite,
+             :date_traite, :couleur, :prix_jour, :id_agence, :id_categorie, :image, :etat_car, :etat_achat, :code_doc)";
             
             $statement = $conn->prepare($sql);
             $statement->bindValue(":matricule", $matricule);
@@ -92,8 +105,10 @@ if (isset($_POST['insert'])) {
             $statement->bindValue(":autorisation", $autorisation);
             $statement->bindValue(":montant_avance_achat", $montant_avance_achat);
             $statement->bindValue(":mois_rester", $mois_rester);
+            $statement->bindValue(":montant_traite", $montant_traite);
             $statement->bindValue(":date_traite", $date_traite);
             $statement->bindValue(":etat_car", $etat_voiture);
+            $statement->bindValue(":etat_achat", $etat_achat);
             $statement->bindValue(":code_doc", $code_doc);
              
             

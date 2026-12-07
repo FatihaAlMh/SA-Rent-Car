@@ -4,9 +4,19 @@ setlocale(LC_ALL, 'fr_FR.utf8');
                   {
                           
                            
+                            try {
+                                $__vCols = $conn->query("SHOW COLUMNS FROM `vehicule`")->fetchAll(PDO::FETCH_COLUMN);
+                                if (!in_array('etat_achat', $__vCols, true)) {
+                                    $conn->exec("ALTER TABLE `vehicule` ADD COLUMN `etat_achat` VARCHAR(40) NULL DEFAULT 'Neuve (Maison)' AFTER `etat_car`");
+                                }
+                                if (!in_array('montant_traite', $__vCols, true)) {
+                                    $conn->exec("ALTER TABLE `vehicule` ADD COLUMN `montant_traite` DECIMAL(13,2) NULL DEFAULT 0.00 AFTER `mois_rester`");
+                                }
+                            } catch (Throwable $e) {}
+
                             $idcar = $_GET["idcar"];
                             $sql = "SELECT v.id,UPPER(v.matricule) as matricule,v.marque,v.marque as marque_car,v.modele,v.Carburant as Carburant_car,v.num_chas,v.date_achat,v.assurance,v.visit_tech,v.vidange,v.chaine_distr,v.km_compteur,
-                            v.nbr_porte_vehicule,v.prix_achat,v.couleur,v.prix_jour,v.cartegrise,v.vignette,v.autorisation,v.montant_avance_achat,v.mois_rester,v.date_traite,v.etat_car,v.code_doc,
+                            v.nbr_porte_vehicule,v.prix_achat,v.couleur,v.prix_jour,v.cartegrise,v.vignette,v.autorisation,v.montant_avance_achat,v.mois_rester,v.montant_traite,v.date_traite,v.etat_car,v.etat_achat,v.code_doc,
                             v.id_agence,an.ville AS nom_agence,v.id_categorie,g.categorie AS nom_catg,
                             v.image FROM vehicule v, categorie g, agence an WHERE
                             v.id_agence=an.id AND v.id_categorie=g.id AND v.id='$idcar'";
@@ -47,8 +57,10 @@ setlocale(LC_ALL, 'fr_FR.utf8');
                                         $autorisation=$row["autorisation"];
                                         $montant_avance_achat=$row["montant_avance_achat"];
                                         $mois_rester=$row["mois_rester"];
+                                        $montant_traite=$row["montant_traite"] ?? '0.00';
                                         $date_traite=$row["date_traite"];
                                         $etat_car=$row["etat_car"];
+                                        $etat_achat=$row["etat_achat"] ?? 'Neuve (Maison)';
                                         $code_doc=$row["code_doc"];
                                         
                                    }

@@ -523,22 +523,26 @@ if ($action === 'ocr_extract') {
     };
 
     $parts = [[
-        'text' => "Tu es un système OCR spécialisé dans les permis de conduire (notamment marocains et internationaux) et cartes d'identité.\n"
-            . "Extrais toutes les informations lisibles sur les images fournies (Recto / Verso) et réponds STRICTEMENT en JSON valide :\n"
+        'text' => "Tu es un système OCR expert des permis de conduire marocains (ROYAUME DU MAROC) et internationaux.\n"
+            . "Structure officielle du Permis de Conduire Marocain :\n"
+            . "- RECTO : en haut à droite 'Permis N° XX/XXXXXX' ; au centre-gauche de haut en bas : Prénom (ex: ASMAA), Nom (ex: EL QMACHE), Date de naissance DD/MM/YYYY (ex: 24/11/1988), Lieu de naissance / Ville (ex: CASABLANCA), Date de délivrance DD/MM/YYYY (ex: 21/06/2007) ; à droite : CIN (ex: X291532).\n"
+            . "- VERSO : tableau des catégories (ex: B 21/06/2007), Fin de validité, et ligne MRZ en bas (ex: D1LMA47<054965210607ELQMACHE<3 contenant N° permis, date délivrance DDMMYY et NOM).\n"
+            . "Extrais TOUTES les informations lisibles sur les images (Recto et/ou Verso) et réponds STRICTEMENT en JSON valide :\n"
             . "{\n"
             . "  \"nom\": \"NOM DE FAMILLE EN MAJUSCULES ou vide\",\n"
             . "  \"prenom\": \"Prénom ou vide\",\n"
-            . "  \"numpermis\": \"N° du permis (ex: 05/123456) ou vide\",\n"
+            . "  \"numpermis\": \"N° du permis (ex: 47/054965) ou vide\",\n"
             . "  \"permisdelev\": \"Date de délivrance au format YYYY-MM-DD ou vide\",\n"
-            . "  \"cin\": \"N° CIN (ex: AB123456) ou vide\",\n"
+            . "  \"cin\": \"N° CIN (ex: X291532) ou vide\",\n"
             . "  \"dns\": \"Date de naissance au format YYYY-MM-DD ou vide\",\n"
-            . "  \"adresse\": \"Adresse complète si visible ou vide\",\n"
-            . "  \"ville_client\": \"Ville si visible ou vide\",\n"
+            . "  \"ville_client\": \"Ville / Lieu de naissance (ex: CASABLANCA) ou vide\",\n"
+            . "  \"adresse\": \"Adresse si visible ou vide\",\n"
             . "  \"sexe\": \"Homme\" | \"Femme\" | \"\",\n"
             . "  \"nationalite\": \"Marocaine\" | \"Etrangère\" | \"\",\n"
+            . "  \"pays\": \"Maroc\" ou nom du pays ou vide,\n"
             . "  \"raw_text\": \"texte brut résumé\"\n"
             . "}\n"
-            . "Ne devine jamais une donnée illisible : laisse une chaîne vide \"\" si incertain."
+            . "Convertis toutes les dates DD/MM/YYYY en YYYY-MM-DD. Laisse \"\" uniquement si vraiment illisible."
     ]];
 
     if ($p1 = $extractImgPart($rectoB64)) $parts[] = $p1;

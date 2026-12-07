@@ -438,7 +438,13 @@ return $count_size;
 							 
 								
 								<li class="list-group-item">
+									État (Origine) : <strong style="font-weight: bold;"><?php echo htmlspecialchars((string)($etat_achat ?? 'Neuve (Maison)'), ENT_QUOTES, 'UTF-8'); ?></strong>
+								</li>
+								<li class="list-group-item">
 									Prix d'achat : <strong style="font-weight: bold;"><?php echo $prix_achat.' ' .$devis;?></strong>
+								</li>
+								<li class="list-group-item">
+									Durée du crédit : <strong style="font-weight: bold;"><?php echo (int)$mois_rester; ?> mois</strong> · Traite mensuelle : <strong style="font-weight: bold;"><?php echo number_format((float)($montant_traite ?? 0), 2, ',', ' ') . ' ' . $devis; ?></strong>
 								</li>
 								<li class="list-group-item">
 									Modele : <strong style="font-weight: bold;"><?php echo $modele;?></strong>
