@@ -412,7 +412,7 @@ $heroBgImg = file_exists(__DIR__ . '/../img/hero-coastal-drive.jpg') ? 'img/hero
                 <p>
                     <?php echo e($siteCfg['hero_subtitle'] ?: 'Explorez notre large gamme de véhicules récents et profitez de la liberté de voyager partout au Maroc à votre rythme.'); ?>
                 </p>
-                <a href="<?php echo e($selfUrl . '&page=reserver'); ?>" class="dx-hero-cta">
+                <a href="<?php echo e($sfUrl('reserver')); ?>" class="dx-hero-cta">
                     <span>Réserver Maintenant</span>
                     <i class="fa-solid fa-circle-arrow-right"></i>
                 </a>
@@ -507,7 +507,7 @@ $heroBgImg = file_exists(__DIR__ . '/../img/hero-coastal-drive.jpg') ? 'img/hero
                 <h2>Nos Véhicules Populaires</h2>
                 <div style="font-size:0.86rem; color:var(--gp-text-muted); margin-top:4px;">Disponibilité en temps réel · Réservation immédiate avec contrat officiel</div>
             </div>
-            <a href="<?php echo e($selfUrl . '&page=flotte'); ?>" style="font-weight:800; color:#0b2a52; text-decoration:none; font-size:0.88rem;">
+            <a href="<?php echo e($sfUrl('flotte')); ?>" style="font-weight:800; color:#0b2a52; text-decoration:none; font-size:0.88rem;">
                 Voir toute la flotte <i class="fa-solid fa-arrow-right ml-1"></i>
             </a>
         </div>
@@ -532,7 +532,7 @@ $heroBgImg = file_exists(__DIR__ . '/../img/hero-coastal-drive.jpg') ? 'img/hero
                     <div class="dx-price">
                         <?php echo number_format((float)$car['prix_jour'], 0, ',', ' '); ?> <?php echo e($currency); ?> <small>/ jour</small>
                     </div>
-                    <a href="<?php echo e($selfUrl . '&page=reserver&car=' . (int)$car['id']); ?>" class="dx-search-btn" style="padding: 9px 16px; font-size: 0.74rem; text-decoration:none;">
+                    <a href="<?php echo e($sfUrl('reserver', ['car' => (int)$car['id']])); ?>" class="dx-search-btn" style="padding: 9px 16px; font-size: 0.74rem; text-decoration:none;">
                         Réserver
                     </a>
                 </div>
@@ -573,11 +573,11 @@ $heroBgImg = file_exists(__DIR__ . '/../img/hero-coastal-drive.jpg') ? 'img/hero
                     <h3>Téléchargez notre application maintenant</h3>
                     <p>Comparez les tarifs et réservez votre véhicule où que vous soyez. Rapide, fluide et connecté en temps réel.</p>
                     <div class="rc-store-badges">
-                        <a href="<?php echo e($selfUrl . '&page=reserver'); ?>" class="rc-store-btn">
+                        <a href="<?php echo e($sfUrl('reserver')); ?>" class="rc-store-btn">
                             <i class="fa-brands fa-google-play" style="color:#60a5fa;"></i>
                             <div><small>DISPONIBLE SUR</small><strong>Google Play</strong></div>
                         </a>
-                        <a href="<?php echo e($selfUrl . '&page=reserver'); ?>" class="rc-store-btn">
+                        <a href="<?php echo e($sfUrl('reserver')); ?>" class="rc-store-btn">
                             <i class="fa-brands fa-apple"></i>
                             <div><small>TÉLÉCHARGER SUR</small><strong>App Store</strong></div>
                         </a>

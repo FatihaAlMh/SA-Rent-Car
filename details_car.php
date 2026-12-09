@@ -1,7 +1,9 @@
 <?php
 session_start();
-if(!$_SESSION["id_Gbutkm"]) {
+if(empty($_SESSION["id_Gbutkm"])) {
+    if (!headers_sent()) { header('Location: login.php', true, 302); }
     echo '<script>window.location.href = "login.php"; </script>';
+    exit;
 }
 
 // check size folder

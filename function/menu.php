@@ -210,8 +210,18 @@ $gpPlanUsage = isset($conn) ? gp_tenant_usage_summary($conn, gp_tenant_id()) : n
             <span class="gp-nav-link-left"><i class="fa-solid fa-palette"></i><span>Mon site web</span></span>
         </a>
         <?php endif; ?>
-        <a class="gp-nav-link" href="site.php?tenant=<?php echo urlencode($gpPlanUsage['slug'] ?? 'geoparc'); ?>" target="_blank">
+        <a class="gp-nav-link" href="/agences/<?php echo rawurlencode($gpPlanUsage['slug'] ?? 'geoparc'); ?>/" target="_blank">
             <span class="gp-nav-link-left"><i class="fa-solid fa-globe"></i><span>Voir vitrine</span></span>
+        </a>
+        <?php endif; ?>
+        <?php if (!$gpPlanUsage || !empty($gpPlanUsage['can_link_page'])): ?>
+        <?php if (gp_is_super_admin()): ?>
+        <a class="gp-nav-link" href="tenant_link_page.php">
+            <span class="gp-nav-link-left"><i class="fa-solid fa-link"></i><span>Ma page de liens</span></span>
+        </a>
+        <?php endif; ?>
+        <a class="gp-nav-link" href="/l/<?php echo rawurlencode($gpPlanUsage['slug'] ?? 'geoparc'); ?>" target="_blank">
+            <span class="gp-nav-link-left"><i class="fa-solid fa-qrcode"></i><span>Voir page liens</span></span>
         </a>
         <?php endif; ?>
         <?php if (gp_can('parametre')): ?>

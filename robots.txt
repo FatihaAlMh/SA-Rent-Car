@@ -1,0 +1,81 @@
+# SA Rent Car — robots.txt
+User-agent: *
+
+# Allow public marketing pages, storefronts, city directory, blog & public assets
+Allow: /
+Allow: /en/
+Allow: /ar/
+Allow: /agences/
+Allow: /l/
+Allow: /location-voiture/
+Allow: /blog/
+Allow: /css/
+Allow: /js/
+Allow: /img/
+Allow: /image/
+
+# Block back-office ERP, auth, error pages & APIs
+Disallow: /login.php
+Disallow: /logout.php
+Disallow: /index.php
+Disallow: /home.php
+Disallow: /saas_dashboard.php
+Disallow: /saas_exit_impersonate.php
+Disallow: /account.php
+Disallow: /account-settings.php
+Disallow: /admin_roles.php
+Disallow: /ai_damage_inspect.php
+Disallow: /blacklist.php
+Disallow: /conditions_generales.php
+Disallow: /enterprise_api.php
+Disallow: /enterprise_support.php
+Disallow: /error.php
+Disallow: /error2.php
+Disallow: /fleet_analytics.php
+Disallow: /fleet_operations.php
+Disallow: /planning.php
+Disallow: /setting.php
+Disallow: /setting_password.php
+Disallow: /sign_contrat.php
+Disallow: /stat1.php
+Disallow: /stat2.php
+Disallow: /tenant_site_settings.php
+Disallow: /tenant_suspended.php
+Disallow: /verify_doc.php
+Disallow: /add_
+Disallow: /add-
+Disallow: /ajouter
+Disallow: /check_
+Disallow: /cloture_
+Disallow: /details_
+Disallow: /edit_
+Disallow: /filter_
+Disallow: /list_
+Disallow: /listentretien.php
+Disallow: /api/
+
+# Block private client/vehicle documents & internal directories
+Disallow: /file_client/
+Disallow: /file_accident/
+Disallow: /file_infraction/
+Disallow: /file_ste/
+Disallow: /file_vehicule/
+Disallow: /file_car/
+Disallow: /upload/
+Disallow: /storage/
+Disallow: /function/
+Disallow: /pdf/
+Disallow: /vendor/
+Disallow: /_setup/
+
+# Block legacy query-string storefront URLs and date/filter query parameters
+Disallow: /site.php
+Disallow: /*?from=
+Disallow: /*?to=
+Disallow: /*?cat=
+Disallow: /*?agence=
+Disallow: /*?mode=
+Disallow: /*?car=
+Disallow: /*?vehicule=
+
+Sitemap: https://sarentcar.ma/sitemap.xml

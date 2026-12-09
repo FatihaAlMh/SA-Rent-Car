@@ -19,6 +19,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !gp_verify_csrf($_POST['_csrf'] ?? 
 
 require_once dirname(__DIR__) . '/function/connection_BD/index.php';
 require_once dirname(__DIR__) . '/function/rbac.php';
+gp_ensure_link_page_entitlement_schema($conn);
 
 $ownerId = (int)$_SESSION['saas_owner_id'];
 $action  = trim((string)($_POST['action'] ?? ''));
@@ -151,6 +152,13 @@ try {
             $billingCycle = ($_POST['billing_cycle'] ?? 'monthly') === 'yearly' ? 'yearly' : 'monthly';
             $subEnd       = trim((string)($_POST['subscription_end'] ?? ''));
             $notes        = trim((string)($_POST['notes'] ?? ''));
+            $parseTri     = static function ($v): ?int {
+                if ($v === '1' || $v === 1) return 1;
+                if ($v === '0' || $v === 0) return 0;
+                return null;
+            };
+            $ovrStorefront = $parseTri($_POST['override_storefront'] ?? '');
+            $ovrLinkPage   = $parseTri($_POST['override_link_page'] ?? '');
 
             if ($id <= 0 || $name === '') {
                 http_response_code(422);
@@ -160,12 +168,16 @@ try {
 
             $conn->prepare("
                 UPDATE saas_tenants
-                SET name=?, plan_id=?, status=?, billing_cycle=?, subscription_end=?, notes=?
+                SET name=?, plan_id=?, status=?, billing_cycle=?, subscription_end=?, notes=?,
+                    override_storefront=?, override_link_page=?
                 WHERE id=?
-            ")->execute([$name, $planId, $status, $billingCycle, $subEnd ?: null, $notes, $id]);
+            ")->execute([$name, $planId, $status, $billingCycle, $subEnd ?: null, $notes, $ovrStorefront, $ovrLinkPage, $id]);
 
-            gp_saas_log($conn, $ownerId, $id, 'tenant_updated', "Mise à jour tenant « {$name} » : statut={$status}, plan=#{$planId}, fin={$subEnd}");
-            echo json_encode(['ok' => true, 'message' => 'Tenant mis à jour avec succès.']);
+            if (function_exists('gp_cache_invalidate_tenant')) {
+                gp_cache_invalidate_tenant($id);
+            }
+            gp_saas_log($conn, $ownerId, $id, 'tenant_updated', "Mise à jour tenant « {$name} » : statut={$status}, plan=#{$planId}, vitrine=" . ($ovrStorefront === null ? 'plan' : $ovrStorefront) . ", link_page=" . ($ovrLinkPage === null ? 'plan' : $ovrLinkPage));
+            echo json_encode(['ok' => true, 'message' => 'Tenant et droits d\'accès mis à jour avec succès.']);
             break;
 
         case 'toggle_status':
@@ -259,8 +271,10 @@ try {
             $priceYearly  = (float)($_POST['price_yearly'] ?? 0);
             $maxVehicles  = (int)($_POST['max_vehicles'] ?? 20);
             $maxUsers     = (int)($_POST['max_users'] ?? 5);
-            $maxAgencies  = (int)($_POST['max_agencies'] ?? 2);
-            $features     = trim((string)($_POST['features'] ?? ''));
+            $maxAgencies   = (int)($_POST['max_agencies'] ?? 2);
+            $features      = trim((string)($_POST['features'] ?? ''));
+            $canStorefront = !empty($_POST['can_storefront']) ? 1 : 0;
+            $canLinkPage   = !empty($_POST['can_link_page']) ? 1 : 0;
 
             if ($name === '') {
                 http_response_code(422);
@@ -271,17 +285,17 @@ try {
             if ($id > 0) {
                 $conn->prepare("
                     UPDATE saas_plans
-                    SET name=?, description=?, price_monthly=?, price_yearly=?, max_vehicles=?, max_users=?, max_agencies=?, features=?
+                    SET name=?, description=?, price_monthly=?, price_yearly=?, max_vehicles=?, max_users=?, max_agencies=?, features=?, can_storefront=?, can_link_page=?
                     WHERE id=?
-                ")->execute([$name, $desc, $priceMonthly, $priceYearly, $maxVehicles, $maxUsers, $maxAgencies, $features, $id]);
-                gp_saas_log($conn, $ownerId, null, 'plan_updated', "Plan « {$name} » mis à jour ({$priceMonthly} MAD/mois)");
+                ")->execute([$name, $desc, $priceMonthly, $priceYearly, $maxVehicles, $maxUsers, $maxAgencies, $features, $canStorefront, $canLinkPage, $id]);
+                gp_saas_log($conn, $ownerId, null, 'plan_updated', "Plan « {$name} » mis à jour ({$priceMonthly} MAD/mois, vitrine={$canStorefront}, link_page={$canLinkPage})");
                 echo json_encode(['ok' => true, 'message' => "Plan « {$name} » mis à jour."]);
             } else {
                 $code = gp_slugify($name);
                 $conn->prepare("
-                    INSERT INTO saas_plans (code, name, description, price_monthly, price_yearly, max_vehicles, max_users, max_agencies, features)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-                ")->execute([$code, $name, $desc, $priceMonthly, $priceYearly, $maxVehicles, $maxUsers, $maxAgencies, $features]);
+                    INSERT INTO saas_plans (code, name, description, price_monthly, price_yearly, max_vehicles, max_users, max_agencies, features, can_storefront, can_link_page)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ")->execute([$code, $name, $desc, $priceMonthly, $priceYearly, $maxVehicles, $maxUsers, $maxAgencies, $features, $canStorefront, $canLinkPage]);
                 gp_saas_log($conn, $ownerId, null, 'plan_created', "Nouveau plan « {$name} » créé ({$priceMonthly} MAD/mois)");
                 echo json_encode(['ok' => true, 'message' => "Nouveau plan « {$name} » créé."]);
             }

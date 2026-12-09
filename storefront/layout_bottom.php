@@ -20,9 +20,9 @@
                 <div class="col-lg-2 col-md-4 mb-4">
                     <h6 class="font-weight-bold mb-3" style="font-size:0.86rem;">Flotte Automobile</h6>
                     <ul class="list-unstyled" style="line-height:2.1;">
-                        <li><a href="<?php echo e($selfUrl . '&page=flotte'); ?>">Tous les véhicules</a></li>
+                        <li><a href="<?php echo e($sfUrl('flotte')); ?>">Tous les véhicules</a></li>
                         <?php foreach (array_slice($categories, 0, 5) as $fCat): ?>
-                            <li><a href="<?php echo e($selfUrl . '&page=flotte&cat=' . (int)$fCat['id']); ?>"><?php echo e($fCat['categorie']); ?></a></li>
+                            <li><a href="<?php echo e($sfUrl('flotte', ['cat' => (int)$fCat['id']])); ?>"><?php echo e($fCat['categorie']); ?></a></li>
                         <?php endforeach; ?>
                     </ul>
                 </div>
@@ -31,11 +31,15 @@
                     <h6 class="font-weight-bold mb-3" style="font-size:0.86rem;">Nos Agences</h6>
                     <ul class="list-unstyled" style="line-height:2.1;">
                         <?php foreach (array_slice($agencies, 0, 5) as $fAg): ?>
-                            <li><a href="<?php echo e($selfUrl . '&page=agences#ag-' . (int)$fAg['id']); ?>"><i class="fa-solid fa-location-dot mr-1" style="color:var(--gp-primary); font-size:0.75rem;"></i><?php echo e($fAg['ville']); ?></a></li>
+                            <li><a href="<?php echo e($sfUrl('agences') . '#ag-' . (int)$fAg['id']); ?>"><i class="fa-solid fa-location-dot mr-1" style="color:var(--gp-primary); font-size:0.75rem;"></i><?php echo e($fAg['ville']); ?></a></li>
                         <?php endforeach; ?>
                         <?php if (empty($agencies)): ?>
                             <li><span class="sf-muted" style="font-size:0.84rem;"><?php echo e($ville ?: 'Agence principale'); ?></span></li>
                         <?php endif; ?>
+                        <?php if (!empty($mainCitySlug) && $mainCitySlug !== 'maroc'): ?>
+                            <li><a href="/location-voiture/<?php echo e($mainCitySlug); ?>/" class="sf-muted" style="font-size:0.8rem;">Location voiture <?php echo e($mainCity); ?></a></li>
+                        <?php endif; ?>
+                        <li><a href="/location-voiture/" class="sf-muted" style="font-size:0.8rem;">Toutes les agences partenaires</a></li>
                     </ul>
                 </div>
 
@@ -53,12 +57,12 @@
             </div>
 
             <div class="pt-3 mt-2 d-flex flex-wrap justify-content-between align-items-center" style="border-top:1px solid var(--gp-border); gap:12px; font-size:0.78rem;">
-                <span class="sf-muted">&copy; <?php echo date('Y'); ?> <?php echo e($companyName); ?>. Propulsé par <a href="home.php" style="color:var(--gp-primary); font-weight:700;">SA Rent Car SaaS</a>.</span>
+                <span class="sf-muted">&copy; <?php echo date('Y'); ?> <?php echo e($companyName); ?>. Propulsé par <a href="/" style="color:var(--gp-primary); font-weight:700;">SA Rent Car</a> (logiciel de location de voitures).</span>
                 <div class="d-flex flex-wrap" style="gap:16px;">
-                    <?php if (!empty($siteCfg['instagram'])): ?><a href="<?php echo e($siteCfg['instagram']); ?>" target="_blank"><i class="fa-brands fa-instagram mr-1"></i>Instagram</a><?php endif; ?>
-                    <?php if (!empty($siteCfg['facebook'])): ?><a href="<?php echo e($siteCfg['facebook']); ?>" target="_blank"><i class="fa-brands fa-facebook mr-1"></i>Facebook</a><?php endif; ?>
-                    <?php if ($whatsappNum !== ''): ?><a href="https://wa.me/<?php echo e($whatsappNum); ?>" target="_blank"><i class="fa-brands fa-whatsapp mr-1"></i>WhatsApp</a><?php endif; ?>
-                    <a href="login.php">Connexion Agence</a>
+                    <?php if (!empty($siteCfg['instagram'])): ?><a href="<?php echo e($siteCfg['instagram']); ?>" target="_blank" rel="noopener noreferrer"><i class="fa-brands fa-instagram mr-1"></i>Instagram</a><?php endif; ?>
+                    <?php if (!empty($siteCfg['facebook'])): ?><a href="<?php echo e($siteCfg['facebook']); ?>" target="_blank" rel="noopener noreferrer"><i class="fa-brands fa-facebook mr-1"></i>Facebook</a><?php endif; ?>
+                    <?php if ($whatsappNum !== ''): ?><a href="https://wa.me/<?php echo e($whatsappNum); ?>" target="_blank" rel="noopener noreferrer"><i class="fa-brands fa-whatsapp mr-1"></i>WhatsApp</a><?php endif; ?>
+                    <a href="/login.php" rel="nofollow">Connexion Agence</a>
                 </div>
             </div>
         </div>

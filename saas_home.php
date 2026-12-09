@@ -2,6 +2,7 @@
 require_once __DIR__ . '/function/security.php';
 require_once __DIR__ . '/function/saas.php';
 require_once __DIR__ . '/function/saas_company_helper.php';
+require_once __DIR__ . '/function/seo.php';
 gp_start_session();
 require_once __DIR__ . '/function/connection_BD/index.php';
 
@@ -23,19 +24,63 @@ $homeStats = gp_cache_remember(0, 'saas_home_metrics', 60, function () use ($con
 $totalTenants   = $homeStats['tenants'];
 $totalVehicles  = $homeStats['vehicles'];
 $totalContracts = $homeStats['contracts'];
+
+$homeFaq = [
+    [
+        'q' => "Qu'est-ce que SA Rent Car SaaS ?",
+        'a' => "SA Rent Car SaaS est une plateforme cloud complète dédiée aux agences de location de voitures : ERP interne (flotte, contrats PDF, factures, entretiens, commerciaux), site vitrine de réservation connecté et application mobile iOS/Android avec scan Permis & CIN Marocaine.",
+    ],
+    [
+        'q' => "Les données de mon agence sont-elles privées et séparées ?",
+        'a' => "Oui. Chaque agence (tenant) est strictement isolée par son identifiant unique. De plus, chaque Commercial ne voit que son propre portefeuille clients, et tous les scans de permis/CIN sont protégés par authentification.",
+    ],
+    [
+        'q' => "Puis-je avoir mon site vitrine sur mon propre nom de domaine ?",
+        'a' => "Absolument ! Chaque agence dispose déjà d'un lien vitrine inclus, et peut commander le package Code Source Site Vitrine (option extra) pour l'héberger sur son propre domaine tout en restant connecté en temps réel à sa base SA Rent Car.",
+    ],
+    [
+        'q' => "Comment fonctionne l'activation après paiement ?",
+        'a' => "Une fois votre virement effectué et votre reçu envoyé via le formulaire ci-dessus, le propriétaire SaaS reçoit immédiatement votre demande dans son tableau de bord et active votre espace agence sous 15 minutes.",
+    ],
+];
+
+$extraHead = '';
+$gscCode = function_exists('gp_env') ? trim((string)gp_env('GSC_SITE_VERIFICATION', '')) : '';
+if ($gscCode !== '') {
+    $extraHead .= '    <meta name="google-site-verification" content="' . e($gscCode) . "\">\n";
+}
+$ga4Id = function_exists('gp_env') ? trim((string)gp_env('GA4_MEASUREMENT_ID', '')) : '';
+if ($ga4Id !== '') {
+    $extraHead .= '    <script async src="https://www.googletagmanager.com/gtag/js?id=' . e($ga4Id) . "\"></script>\n"
+        . "    <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','" . e($ga4Id) . "');</script>\n";
+}
+
+$homeSeoMeta = [
+    'title'       => 'Logiciel Gestion Location Voiture | SA Rent Car',
+    'description' => 'Logiciel SaaS de gestion de location de voitures : flotte, réservations anti-doublon, contrats PDF e-signés, scan CIN/Permis, site vitrine et app mobile.',
+    'path'        => '/',
+    'lang'        => 'fr',
+    'alternates'  => ['fr' => '/', 'en' => '/en/', 'ar' => '/ar/'],
+    'jsonld'      => [
+        gp_schema_organization($saasCompany),
+        gp_schema_website('fr'),
+        gp_schema_software($plans, 'fr', '/'),
+        gp_schema_faq($homeFaq),
+    ],
+    'extra'       => $extraHead,
+];
 ?>
 <!doctype html>
 <html lang="fr">
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-    <meta name="description" content="SA Rent Car SaaS — Plateforme complète Web, ERP & Mobile iOS/Android pour lancer et gérer votre agence de location de voitures">
-    <link rel="shortcut icon" href="img/geoparc-logo.svg" />
-    <title><?php echo e($saasCompany['company_name']); ?> — Plateforme Complète de Location de Voitures</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <?php echo gp_seo_head($homeSeoMeta); ?>
+    <link rel="shortcut icon" href="/img/geoparc-logo.svg" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/bootstrap.min.css">
+    <link rel="stylesheet" href="/css/bootstrap.min.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <script>
     (function(){
@@ -418,25 +463,28 @@ $totalContracts = $homeStats['contracts'];
 <body>
     <!-- Top Floating Navbar -->
     <div class="cb-nav-outer">
-        <nav class="cb-nav">
-            <a href="saas_home.php" class="cb-brand">
-                <img src="img/geoparc-logo.svg" alt="SA Rent Car">
-                <span><?php echo e($saasCompany['company_name']); ?></span>
+        <nav class="cb-nav" aria-label="Navigation principale">
+            <a href="/" class="cb-brand">
+                <img src="/img/geoparc-logo.svg" alt="SA Rent Car">
+                <span>SA Rent Car</span>
             </a>
             <div class="cb-links">
-                <a href="#modules">Modules</a>
-                <a href="#pour-qui">Pour qui ?</a>
-                <a href="#tarifs">Tarifs</a>
-                <a href="#pay-service">Payer &amp; Activer</a>
+                <a href="/logiciel-gestion-flotte/">Modules</a>
+                <a href="/tarifs/">Tarifs</a>
+                <a href="/location-voiture/">Agences</a>
+                <a href="/blog/">Blog</a>
                 <a href="#faq">FAQ</a>
-                <a href="#contact-society">Société &amp; Appel</a>
+                <a href="#contact-society">Contact</a>
             </div>
             <div class="cb-nav-actions">
+                <span class="d-none d-lg-inline-flex align-items-center" style="gap:6px; font-size:0.78rem; font-weight:700; margin-right:4px;">
+                    <a href="/" style="color:var(--gp-navy);">FR</a>·<a href="/en/" style="color:var(--gp-muted);">EN</a>·<a href="/ar/" style="color:var(--gp-muted);">AR</a>
+                </span>
                 <button type="button" id="saasThemeToggle" class="cb-btn-outline" style="padding: 8px 12px;" title="Mode clair / sombre">
                     <i class="fa-solid fa-moon"></i>
                 </button>
-                <a href="site.php?tenant=geoparc" class="cb-btn-outline d-none d-md-inline-flex">Démo Vitrine</a>
-                <a href="<?php echo $isSaasOwner ? 'saas_dashboard.php' : ($isTenantUser ? 'index.php' : 'login.php'); ?>" class="cb-btn-navy">
+                <a href="/agences/geoparc/" class="cb-btn-outline d-none d-md-inline-flex">Démo Vitrine</a>
+                <a href="<?php echo $isSaasOwner ? 'saas_dashboard.php' : ($isTenantUser ? 'index.php' : 'login.php'); ?>" rel="nofollow" class="cb-btn-navy">
                     <i class="fa-solid fa-right-to-bracket"></i>
                     <?php echo $isSaasOwner ? 'Owner Console' : ($isTenantUser ? 'Mon ERP' : 'Connexion'); ?>
                 </a>
@@ -448,24 +496,23 @@ $totalContracts = $homeStats['contracts'];
         <!-- 1. CARBO-STYLE CENTERED HERO + 3-DEVICE VISUAL DEMONSTRATION -->
         <section class="cb-hero">
             <div class="cb-hero-box">
-                <h1>Lancez &amp; pilotez votre <span>agence de location</span> de voitures</h1>
+                <h1>Logiciel de gestion pour <span>agence de location</span> de voitures</h1>
                 <p>
-                    <strong><?php echo e($saasCompany['company_name']); ?></strong> vous offre un contrôle opérationnel complet : site vitrine de réservation en ligne, ERP multi-agences, contrats PDF &amp; e-signature et application mobile iOS/Android avec scan Permis &amp; CIN Marocaine.
+                    <strong>SA Rent Car</strong> vous offre un contrôle opérationnel complet : ERP multi-agences, gestion de flotte, réservations anti-doublon, contrats PDF avec signature électronique, site vitrine de réservation et application mobile iOS/Android avec scan Permis &amp; CIN.
                 </p>
 
                 <div class="cb-hero-pills">
-                    <span class="cb-hero-pill">Site Vitrine 3D</span>
-                    <span class="cb-hero-pill">App Mobile iOS &amp; Android</span>
-                    <span class="cb-hero-pill">ERP Multi-Agences</span>
-                    <span class="cb-hero-pill">Scan CIN &amp; Permis</span>
-                    <span class="cb-hero-pill">Rôle Commercial</span>
-                    <span class="cb-hero-pill">Code Source Domaine</span>
+                    <a href="/site-reservation-location-voiture/" class="cb-hero-pill" style="text-decoration:none;color:inherit;">Site Vitrine &amp; Réservation</a>
+                    <a href="/application-mobile-location-voiture/" class="cb-hero-pill" style="text-decoration:none;color:inherit;">App Mobile iOS &amp; Android</a>
+                    <a href="/logiciel-gestion-flotte/" class="cb-hero-pill" style="text-decoration:none;color:inherit;">ERP Multi-Agences</a>
+                    <a href="/contrat-location-voiture-pdf-signature/" class="cb-hero-pill" style="text-decoration:none;color:inherit;">Contrats PDF &amp; E-Signature</a>
+                    <a href="/inspection-degats-ia/" class="cb-hero-pill" style="text-decoration:none;color:inherit;">Inspection Dégâts IA</a>
                 </div>
 
                 <div class="d-flex flex-wrap justify-content-center align-items-center" style="gap: 12px;">
                     <a href="#pay-service" class="cb-btn-navy" style="padding: 12px 26px;"><i class="fa-solid fa-bolt"></i> Activer mon agence</a>
-                    <a href="#modules" class="cb-btn-outline" style="padding: 11px 22px;"><i class="fa-regular fa-circle-play" style="color:var(--gp-navy);"></i> Comment ça marche</a>
-                    <a href="site.php?tenant=geoparc" class="cb-btn-outline" style="padding: 11px 22px;"><i class="fa-solid fa-globe"></i> Voir la Démo Live</a>
+                    <a href="/tarifs/" class="cb-btn-outline" style="padding: 11px 22px;"><i class="fa-solid fa-tags" style="color:var(--gp-navy);"></i> Voir les Tarifs</a>
+                    <a href="/agences/geoparc/" class="cb-btn-outline" style="padding: 11px 22px;"><i class="fa-solid fa-globe"></i> Voir la Démo Live</a>
                 </div>
 
                 <!-- 3-Device Visual Mockup Stage (Left iPhone + Center ERP Dashboard + Right iPhone) -->
@@ -951,16 +998,52 @@ $totalContracts = $homeStats['contracts'];
     </main>
 
     <footer class="cb-footer">
-        <div class="cb-wrap d-flex flex-wrap justify-content-between align-items-center" style="gap: 14px;">
-            <div>
-                <strong style="color:#fff;"><?php echo e($saasCompany['company_name']); ?> (<?php echo e($saasCompany['legal_form']); ?>)</strong> · &copy; <?php echo date('Y'); ?> Tous droits réservés.
+        <div class="cb-wrap">
+            <div class="row pb-3 mb-3" style="border-bottom:1px solid rgba(255,255,255,0.12); row-gap:18px;">
+                <div class="col-md-3">
+                    <div style="font-weight:800; color:#fff; margin-bottom:8px;">Solutions SaaS</div>
+                    <div class="d-flex flex-column" style="gap:6px;">
+                        <a href="/logiciel-gestion-flotte/">Logiciel de gestion de flotte</a>
+                        <a href="/site-reservation-location-voiture/">Site de réservation en ligne</a>
+                        <a href="/contrat-location-voiture-pdf-signature/">Contrats PDF &amp; E-signature</a>
+                        <a href="/application-mobile-location-voiture/">App mobile iOS &amp; Android</a>
+                        <a href="/inspection-degats-ia/">Inspection dégâts par IA</a>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div style="font-weight:800; color:#fff; margin-bottom:8px;">Pays &amp; Marchés</div>
+                    <div class="d-flex flex-column" style="gap:6px;">
+                        <a href="/logiciel-location-voiture-maroc/">Logiciel location Maroc</a>
+                        <a href="/logiciel-location-voiture-algerie/">Logiciel location Algérie</a>
+                        <a href="/logiciel-location-voiture-tunisie/">Logiciel location Tunisie</a>
+                        <a href="/logiciel-location-voiture-france/">Logiciel location France</a>
+                        <a href="/logiciel-location-voiture-afrique/">Afrique de l'Ouest (Sénégal, CI)</a>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div style="font-weight:800; color:#fff; margin-bottom:8px;">Ressources &amp; Annuaire</div>
+                    <div class="d-flex flex-column" style="gap:6px;">
+                        <a href="/tarifs/">Tarifs &amp; Abonnements</a>
+                        <a href="/blog/">Blog &amp; Guides Agences</a>
+                        <a href="/location-voiture/">Annuaire location de voitures</a>
+                        <a href="/agences/geoparc/">Démo Vitrine Live</a>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div style="font-weight:800; color:#fff; margin-bottom:8px;">Langues &amp; Accès</div>
+                    <div class="d-flex flex-column" style="gap:6px;">
+                        <a href="/">Français (FR)</a>
+                        <a href="/en/">English (EN)</a>
+                        <a href="/ar/">العربية (AR)</a>
+                        <a href="/login.php" rel="nofollow">Connexion Agence / Owner</a>
+                    </div>
+                </div>
             </div>
-            <div class="d-flex flex-wrap" style="gap: 16px;">
-                <a href="#modules">Modules</a>
-                <a href="#tarifs">Tarifs</a>
-                <a href="#pay-service">Payer</a>
-                <a href="site.php?tenant=geoparc">Démo Vitrine</a>
-                <a href="login.php">Connexion Agence / Owner</a>
+            <div class="d-flex flex-wrap justify-content-between align-items-center" style="gap: 14px;">
+                <div>
+                    <strong style="color:#fff;">SA Rent Car (<?php echo e($saasCompany['legal_form']); ?>)</strong> · &copy; <?php echo date('Y'); ?> Tous droits réservés.
+                </div>
+                <div><?php echo e($saasCompany['address']); ?> · <?php echo e($saasCompany['phone']); ?></div>
             </div>
         </div>
     </footer>

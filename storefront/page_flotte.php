@@ -20,7 +20,7 @@ $agenceFilter = isset($_GET['agence']) ? (int)$_GET['agence'] : 0;
         <!-- Breadcrumb & Header -->
         <div class="d-flex flex-wrap justify-content-between align-items-center mb-3" style="gap:10px; font-size:0.82rem;">
             <div class="sf-muted">
-                <a href="<?php echo e($selfUrl . '&page=accueil'); ?>" class="sf-muted">Accueil</a>
+                <a href="<?php echo e($sfUrl('accueil')); ?>" class="sf-muted">Accueil</a>
                 <span class="mx-2">/</span>
                 <strong style="color:var(--gp-text);">Nos Véhicules</strong>
             </div>
@@ -167,7 +167,7 @@ $agenceFilter = isset($_GET['agence']) ? (int)$_GET['agence'] : 0;
                             ? 'image/car/' . $car['image']
                             : '';
                         $carName = trim($car['marque'] . ' ' . $car['modele']);
-                        $bookHref = $selfUrl . '&page=reserver&vehicule=' . (int)$car['id'];
+                        $bookHref = $sfUrl('reserver', ['vehicule' => (int)$car['id']]);
                         if ($dateFrom !== '') $bookHref .= '&from=' . urlencode($dateFrom);
                         if ($dateTo !== '') $bookHref .= '&to=' . urlencode($dateTo);
                     ?>
@@ -227,7 +227,7 @@ $agenceFilter = isset($_GET['agence']) ? (int)$_GET['agence'] : 0;
                                         <?php if ($allowBooking): ?>
                                         <a href="<?php echo e($bookHref); ?>" class="sf-btn-primary" style="padding:9px 18px;">Réserver</a>
                                         <?php else: ?>
-                                        <a href="<?php echo e($selfUrl . '&page=agences#quote-form'); ?>" class="sf-btn-outline" style="padding:9px 14px;">Devis</a>
+                                        <a href="<?php echo e($sfUrl('agences') . '#quote-form'); ?>" class="sf-btn-outline" style="padding:9px 14px;">Devis</a>
                                         <?php endif; ?>
                                     </div>
                                 </div>

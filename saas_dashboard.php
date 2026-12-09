@@ -45,11 +45,16 @@ $plans = $conn->query('SELECT * FROM saas_plans ORDER BY price_monthly ASC, id A
 $planMap = [];
 foreach ($plans as $p) $planMap[(int)$p['id']] = $p;
 
+// Ensure entitlement override columns exist
+gp_ensure_link_page_entitlement_schema($conn);
+
 // Load tenants with live usage counts
 $tenants = $conn->query("
     SELECT t.*,
            p.name AS plan_name, p.code AS plan_code, p.price_monthly, p.price_yearly,
            p.max_vehicles, p.max_users, p.max_agencies,
+           COALESCE(t.override_storefront, p.can_storefront, 1) AS eff_storefront,
+           COALESCE(t.override_link_page, p.can_link_page, 1) AS eff_link_page,
            (SELECT COUNT(*) FROM vehicule v WHERE v.tenant_id = t.id) AS used_vehicles,
            (SELECT COUNT(*) FROM agent a WHERE a.tenant_id = t.id) AS used_users,
            (SELECT COUNT(*) FROM agence g WHERE g.tenant_id = t.id) AS used_agencies,
@@ -480,9 +485,21 @@ try {
                                                 <strong><?php echo e($t['name']); ?></strong>
                                                 <small class="text-muted d-block">
                                                     <?php echo e($t['email']); ?> ·
-                                                    <a href="site.php?tenant=<?php echo urlencode((string)$t['slug']); ?>" target="_blank" style="font-size:0.74rem;">
-                                                        <i class="fa-solid fa-arrow-up-right-from-square"></i> Vitrine
-                                                    </a>
+                                                    <?php if ((int)($t['eff_storefront'] ?? 1) === 1): ?>
+                                                        <a href="/agences/<?php echo rawurlencode((string)$t['slug']); ?>/" target="_blank" style="font-size:0.74rem;" title="Site Vitrine activé">
+                                                            <i class="fa-solid fa-globe text-success"></i> Vitrine
+                                                        </a>
+                                                    <?php else: ?>
+                                                        <span style="font-size:0.72rem; opacity:.55;" title="Site Vitrine désactivé"><i class="fa-solid fa-ban"></i> Vitrine</span>
+                                                    <?php endif; ?>
+                                                    ·
+                                                    <?php if ((int)($t['eff_link_page'] ?? 1) === 1): ?>
+                                                        <a href="/l/<?php echo rawurlencode((string)$t['slug']); ?>" target="_blank" style="font-size:0.74rem;" title="Page de Liens activée">
+                                                            <i class="fa-solid fa-link text-primary"></i> Liens
+                                                        </a>
+                                                    <?php else: ?>
+                                                        <span style="font-size:0.72rem; opacity:.55;" title="Page de Liens désactivée"><i class="fa-solid fa-ban"></i> Liens</span>
+                                                    <?php endif; ?>
                                                 </small>
                                             </td>
                                             <td>
@@ -1185,6 +1202,24 @@ try {
                                 <input type="date" name="subscription_end" id="etEnd" class="form-control">
                             </div>
                         </div>
+                        <div class="form-row">
+                            <div class="form-group col-md-6">
+                                <label>Accès Site Vitrine</label>
+                                <select name="override_storefront" id="etOvrStorefront" class="custom-select">
+                                    <option value="">Hériter du plan</option>
+                                    <option value="1">Autorisé (Forcer ON)</option>
+                                    <option value="0">Bloqué (Forcer OFF)</option>
+                                </select>
+                            </div>
+                            <div class="form-group col-md-6">
+                                <label>Accès Page de Liens (/l/slug)</label>
+                                <select name="override_link_page" id="etOvrLinkPage" class="custom-select">
+                                    <option value="">Hériter du plan</option>
+                                    <option value="1">Autorisé (Forcer ON)</option>
+                                    <option value="0">Bloqué (Forcer OFF)</option>
+                                </select>
+                            </div>
+                        </div>
                         <div class="form-group mb-0">
                             <label>Notes</label>
                             <input type="text" name="notes" id="etNotes" class="form-control">
@@ -1305,6 +1340,20 @@ try {
                                 <input type="number" name="max_agencies" id="plMaxA" class="form-control" value="2">
                             </div>
                         </div>
+                        <div class="form-row mb-2">
+                            <div class="col-md-6">
+                                <div class="custom-control custom-switch">
+                                    <input type="checkbox" class="custom-control-input" id="plCanStorefront" name="can_storefront" value="1" checked>
+                                    <label class="custom-control-label" for="plCanStorefront">Site Vitrine inclus</label>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="custom-control custom-switch">
+                                    <input type="checkbox" class="custom-control-input" id="plCanLinkPage" name="can_link_page" value="1" checked>
+                                    <label class="custom-control-label" for="plCanLinkPage">Page de Liens (/l/slug) incluse</label>
+                                </div>
+                            </div>
+                        </div>
                         <div class="form-group mb-0">
                             <label>Fonctionnalités (1 par ligne)</label>
                             <textarea name="features" id="plFeats" rows="3" class="form-control"></textarea>
@@ -1372,6 +1421,8 @@ try {
             $('#etCycle').val(t.billing_cycle);
             $('#etEnd').val(t.subscription_end || '');
             $('#etNotes').val(t.notes || '');
+            $('#etOvrStorefront').val(t.override_storefront === null || t.override_storefront === undefined ? '' : String(t.override_storefront));
+            $('#etOvrLinkPage').val(t.override_link_page === null || t.override_link_page === undefined ? '' : String(t.override_link_page));
             $('#etFeedback').addClass('d-none');
             $('#editTenantModal').modal('show');
         });
@@ -1430,6 +1481,8 @@ try {
             $('#plMaxV').val(p.max_vehicles);
             $('#plMaxU').val(p.max_users);
             $('#plMaxA').val(p.max_agencies);
+            $('#plCanStorefront').prop('checked', p.can_storefront === undefined ? true : Number(p.can_storefront) === 1);
+            $('#plCanLinkPage').prop('checked', p.can_link_page === undefined ? true : Number(p.can_link_page) === 1);
             $('#plFeats').val(p.features || '');
             $('#plFeedback').addClass('d-none');
             $('#planModal').modal('show');

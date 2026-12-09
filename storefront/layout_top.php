@@ -1,21 +1,22 @@
 <?php
 // Shared Helios Storefront Header & Theme Shell
-$pageTitleMap = [
-    'accueil'  => $companyName . ' — Location de Voitures & Réservation en Ligne',
-    'flotte'   => 'Nos Véhicules — ' . $companyName,
-    'agences'  => 'Agences & Points de Retrait — ' . $companyName,
-    'reserver' => 'Réservation Rapide & Devis Garanti — ' . $companyName,
-];
-$docTitle = $pageTitleMap[$page] ?? ($companyName . ' — Location de Voitures');
+$sfUrl = $storefrontUrl ?? static fn(string $p = 'accueil', array $q = []): string =>
+    '/agences/' . rawurlencode($tenantSlug ?? '') . '/' . ($p !== 'accueil' ? rawurlencode($p) . '/' : '') . ($q ? '?' . http_build_query($q) : '');
 ?>
 <!doctype html>
 <html lang="fr" <?php echo $defaultTheme === 'light' ? 'data-theme="light"' : ''; ?>>
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-    <meta name="description" content="<?php echo e($companyName); ?> — Location de voitures, réservation instantanée et devis garanti">
+    <base href="/">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <?php
+    if (function_exists('gp_seo_head') && !empty($seoMeta)) {
+        echo gp_seo_head($seoMeta);
+    } else {
+        echo '<title>' . e($companyName) . ' — Location de Voitures</title>';
+    }
+    ?>
     <link rel="shortcut icon" href="<?php echo e($logoFile); ?>" />
-    <title><?php echo e($docTitle); ?></title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
@@ -340,7 +341,7 @@ $docTitle = $pageTitleMap[$page] ?? ($companyName . ' — Location de Voitures')
 
     <div class="sf-nav-wrap">
         <nav class="sf-nav" aria-label="Navigation principale">
-            <a href="<?php echo e($selfUrl . '&page=accueil'); ?>" class="sf-brand">
+            <a href="<?php echo e($sfUrl('accueil')); ?>" class="sf-brand">
                 <span class="sf-brand-logo">
                     <img src="<?php echo e($logoFile); ?>" alt="<?php echo e($companyName); ?>">
                 </span>
@@ -348,13 +349,13 @@ $docTitle = $pageTitleMap[$page] ?? ($companyName . ' — Location de Voitures')
             </a>
 
             <div class="sf-links">
-                <a href="<?php echo e($selfUrl . '&page=accueil'); ?>" class="<?php echo $page === 'accueil' ? 'active' : ''; ?>">Accueil</a>
-                <a href="<?php echo e($selfUrl . '&page=flotte'); ?>" class="<?php echo $page === 'flotte' ? 'active' : ''; ?>">Nos Véhicules</a>
+                <a href="<?php echo e($sfUrl('accueil')); ?>" class="<?php echo $page === 'accueil' ? 'active' : ''; ?>">Accueil</a>
+                <a href="<?php echo e($sfUrl('flotte')); ?>" class="<?php echo $page === 'flotte' ? 'active' : ''; ?>">Nos Véhicules</a>
                 <?php if ($showAgencies): ?>
-                <a href="<?php echo e($selfUrl . '&page=agences'); ?>" class="<?php echo $page === 'agences' ? 'active' : ''; ?>">Agences &amp; Villes</a>
+                <a href="<?php echo e($sfUrl('agences')); ?>" class="<?php echo $page === 'agences' ? 'active' : ''; ?>">Agences &amp; Villes</a>
                 <?php endif; ?>
                 <?php if ($allowBooking): ?>
-                <a href="<?php echo e($selfUrl . '&page=reserver'); ?>" class="<?php echo $page === 'reserver' ? 'active' : ''; ?>">Réservation Rapide</a>
+                <a href="<?php echo e($sfUrl('reserver')); ?>" class="<?php echo $page === 'reserver' ? 'active' : ''; ?>">Réservation Rapide</a>
                 <?php endif; ?>
             </div>
 
@@ -439,14 +440,14 @@ $docTitle = $pageTitleMap[$page] ?? ($companyName . ' — Location de Voitures')
 
         <!-- Mobile Quick Nav -->
         <div class="sf-mobile-nav">
-            <a href="<?php echo e($selfUrl . '&page=accueil'); ?>" class="sf-pill <?php echo $page === 'accueil' ? 'active' : ''; ?>">Accueil</a>
-            <a href="<?php echo e($selfUrl . '&page=flotte'); ?>" class="sf-pill <?php echo $page === 'flotte' ? 'active' : ''; ?>">Nos Véhicules</a>
+            <a href="<?php echo e($sfUrl('accueil')); ?>" class="sf-pill <?php echo $page === 'accueil' ? 'active' : ''; ?>">Accueil</a>
+            <a href="<?php echo e($sfUrl('flotte')); ?>" class="sf-pill <?php echo $page === 'flotte' ? 'active' : ''; ?>">Nos Véhicules</a>
             <?php if ($showAgencies): ?>
-            <a href="<?php echo e($selfUrl . '&page=agences'); ?>" class="sf-pill <?php echo $page === 'agences' ? 'active' : ''; ?>">Agences</a>
+            <a href="<?php echo e($sfUrl('agences')); ?>" class="sf-pill <?php echo $page === 'agences' ? 'active' : ''; ?>">Agences</a>
             <?php endif; ?>
             <?php if ($allowBooking): ?>
-            <a href="<?php echo e($selfUrl . '&page=reserver'); ?>" class="sf-pill <?php echo $page === 'reserver' ? 'active' : ''; ?>">Réserver</a>
+            <a href="<?php echo e($sfUrl('reserver')); ?>" class="sf-pill <?php echo $page === 'reserver' ? 'active' : ''; ?>">Réserver</a>
             <?php endif; ?>
-            <a href="login.php" class="sf-pill"><i class="fa-regular fa-circle-user"></i> Espace Pro</a>
+            <a href="/login.php" rel="nofollow" class="sf-pill"><i class="fa-regular fa-circle-user"></i> Espace Pro</a>
         </div>
     </div>

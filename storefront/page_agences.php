@@ -56,7 +56,7 @@ foreach ($agencies as $ag) {
                     <div class="sf-card p-5 text-center">
                         <h5 style="font-weight:800;"><?php echo e($companyName); ?> — <?php echo e($ville ?: 'Agence Principale'); ?></h5>
                         <p class="sf-muted mb-3"><?php echo e($compRow['adresse'] ?? 'Contactez notre équipe pour organiser votre prise en charge.'); ?></p>
-                        <a href="<?php echo e($selfUrl . '&page=reserver'); ?>" class="sf-btn-primary">Réserver maintenant</a>
+                        <a href="<?php echo e($sfUrl('reserver')); ?>" class="sf-btn-primary">Réserver maintenant</a>
                     </div>
                 </div>
             <?php else: ?>
@@ -97,7 +97,7 @@ foreach ($agencies as $ag) {
                                     </a>
                                 <?php endif; ?>
                             </div>
-                            <a href="<?php echo e($selfUrl . '&page=flotte&agence=' . (int)$ag['id']); ?>" class="sf-btn-primary" style="padding:8px 16px; font-size:0.82rem;">
+                            <a href="<?php echo e($sfUrl('flotte', ['agence' => (int)$ag['id']])); ?>" class="sf-btn-primary" style="padding:8px 16px; font-size:0.82rem;">
                                 Réserver cette agence <i class="fa-solid fa-arrow-right"></i>
                             </a>
                         </div>

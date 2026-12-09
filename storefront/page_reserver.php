@@ -118,7 +118,7 @@ foreach ($stBlk2->fetchAll(PDO::FETCH_ASSOC) as $br) {
                 </div>
                 <div class="mt-4 d-flex flex-wrap justify-content-center" style="gap:10px;">
                     <button type="button" onclick="window.print()" class="sf-btn-primary"><i class="fa-solid fa-print"></i> Imprimer le Voucher</button>
-                    <a href="<?php echo e($selfUrl . '&page=flotte'); ?>" class="sf-btn-outline"><i class="fa-solid fa-car-side"></i> Retour à la flotte</a>
+                    <a href="<?php echo e($sfUrl('flotte')); ?>" class="sf-btn-outline"><i class="fa-solid fa-car-side"></i> Retour à la flotte</a>
                 </div>
             </div>
         </div>
@@ -127,7 +127,7 @@ foreach ($stBlk2->fetchAll(PDO::FETCH_ASSOC) as $br) {
             <div class="sf-card p-5 text-center">
                 <h5 style="font-weight:800;">Aucun véhicule disponible actuellement</h5>
                 <p class="sf-muted mb-3">Contactez notre agence pour une demande personnalisée.</p>
-                <a href="<?php echo e($selfUrl . '&page=agences#quote-form'); ?>" class="sf-btn-primary">Demander un devis</a>
+                <a href="<?php echo e($sfUrl('agences') . '#quote-form'); ?>" class="sf-btn-primary">Demander un devis</a>
             </div>
         <?php else: ?>
         <form id="bookingCheckoutForm">
@@ -138,7 +138,7 @@ foreach ($stBlk2->fetchAll(PDO::FETCH_ASSOC) as $br) {
                     <div class="sf-card p-4 mb-4">
                         <div class="d-flex justify-content-between align-items-center mb-3">
                             <h5 class="mb-0" style="font-weight:800;"><i class="fa-solid fa-car-side mr-2" style="color:var(--gp-primary);"></i>1. Véhicule &amp; Dates de Location</h5>
-                            <a href="<?php echo e($selfUrl . '&page=flotte'); ?>" style="font-size:0.8rem; color:var(--gp-primary); font-weight:700;">Changer via catalogue</a>
+                            <a href="<?php echo e($sfUrl('flotte')); ?>" style="font-size:0.8rem; color:var(--gp-primary); font-weight:700;">Changer via catalogue</a>
                         </div>
                         <div class="row" style="row-gap:12px;">
                             <div class="col-md-6">

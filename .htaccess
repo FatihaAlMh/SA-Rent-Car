@@ -1,4 +1,4 @@
-# GeoParc SaaS — Production cPanel / Apache Configuration
+# SA Rent Car SaaS — Production cPanel / Apache Configuration
 Options -Indexes -MultiViews
 DirectoryIndex saas_home.php index.php
 
@@ -9,13 +9,56 @@ DirectoryIndex saas_home.php index.php
     RewriteCond %{HTTP:Authorization} ^(.*)
     RewriteRule .* - [E=HTTP_AUTHORIZATION:%1]
 
-    # Uncomment the 2 lines below if your cPanel does not already force HTTPS via AutoSSL:
-    # RewriteCond %{HTTPS} !=on
-    # RewriteCond %{HTTP:X-Forwarded-Proto} !https
-    # RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+    # 1. Force HTTPS (skip localhost / IP dev environments; proxy-safe)
+    RewriteCond %{HTTP_HOST} !^(localhost|127\.0\.0\.1)(:[0-9]+)?$ [NC]
+    RewriteCond %{HTTPS} !=on
+    RewriteCond %{HTTP:X-Forwarded-Proto} !https [NC]
+    RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
 
-    # Block direct web access to internal directories
-    RewriteRule ^(?:storage|cli|migrations|_setup|docs|infra|cpanel_deploy|\.git|\.github)(?:/|$) - [F,L,NC]
+    # 2. Canonical non-www host (www.sarentcar.ma -> sarentcar.ma)
+    RewriteCond %{HTTP_HOST} ^www\.(.+)$ [NC]
+    RewriteRule ^ https://%1%{REQUEST_URI} [L,R=301]
+
+    # 3. Canonicalize /saas_home.php -> / (prevent duplicate homepage)
+    RewriteCond %{THE_REQUEST} \s/+saas_home\.php[\s?] [NC]
+    RewriteRule ^saas_home\.php$ / [L,R=301]
+
+    # 4. Block direct web access to internal directories
+    RewriteRule ^(?:storage|cli|migrations|_setup|docs|infra|cpanel_deploy|content|\.git|\.github)(?:/|$) - [F,L,NC]
+
+    # 5. Dynamic XML Sitemaps
+    RewriteRule ^sitemap\.xml$ sitemap.php?type=index [L,QSA]
+    RewriteRule ^sitemap-(pages|agences|blog)\.xml$ sitemap.php?type=$1 [L,QSA]
+
+    # 6. Clean URLs — B2C Tenant Link Pages (/l/{slug}) & Storefronts (/agences/{slug}/[page]/)
+    RewriteRule ^l/([a-zA-Z0-9_-]+)/?$ link_page.php?tenant=$1&clean=1 [L,QSA]
+    RewriteRule ^agences/([a-zA-Z0-9_-]+)/liens/?$ /l/$1 [L,R=301]
+    RewriteRule ^agences/([a-zA-Z0-9_-]+)/?$ site.php?tenant=$1&page=accueil&clean=1 [L,QSA]
+    RewriteRule ^agences/([a-zA-Z0-9_-]+)/(accueil|flotte|agences|reserver)/?$ site.php?tenant=$1&page=$2&clean=1 [L,QSA]
+
+    # 7. Clean URLs — B2C City Directory (/location-voiture/ and /location-voiture/{city}/)
+    RewriteRule ^location-voiture/?$ location_voiture.php [L,QSA]
+    RewriteRule ^location-voiture/([a-z0-9-]+)/?$ location_voiture.php?city=$1 [L,QSA]
+
+    # 8. Clean URLs — Multilingual B2B Homepages (/en/, /ar/)
+    RewriteRule ^(en|ar)/?$ pages.php?lang=$1&slug=home [L,QSA]
+
+    # 9. Clean URLs — Blog (/blog/ and /blog/{slug}/)
+    RewriteRule ^blog/?$ blog.php [L,QSA]
+    RewriteRule ^blog/([a-z0-9-]+)/?$ blog.php?slug=$1 [L,QSA]
+
+    # 10. Clean URLs — B2B Commercial, Feature & Regional Pages (FR / EN / AR)
+    RewriteRule ^(en|ar)/([a-z0-9-]+)/?$ pages.php?lang=$1&slug=$2 [L,QSA]
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteRule ^([a-z0-9-]+)/?$ pages.php?lang=fr&slug=$1 [L,QSA]
+</IfModule>
+
+# Prevent indexing of back-office PHP endpoints, login & error pages
+<IfModule mod_headers.c>
+    <FilesMatch "^(login|logout|index|home|saas_dashboard|saas_exit_impersonate|account|account-settings|admin_roles|ai_damage_inspect|blacklist|conditions_generales|enterprise_api|enterprise_support|error|error2|fleet_analytics|fleet_operations|planning|setting|setting_password|sign_contrat|stat1|stat2|tenant_site_settings|tenant_link_page|tenant_suspended|verify_doc|add_.*|add-.*|ajouter.*|check_.*|cloture_.*|details_.*|edit_.*|filter_.*|list_.*|listentretien)\.php$">
+        Header set X-Robots-Tag "noindex, nofollow"
+    </FilesMatch>
 </IfModule>
 
 # Protect sensitive files

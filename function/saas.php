@@ -42,6 +42,33 @@ if (!function_exists('gp_slugify')) {
     }
 }
 
+if (!function_exists('gp_ensure_link_page_entitlement_schema')) {
+    /**
+     * Ensures plan default (can_link_page) and per-tenant overrides
+     * (override_storefront, override_link_page) exist safely.
+     */
+    function gp_ensure_link_page_entitlement_schema(PDO $conn): void
+    {
+        static $ensured = false;
+        if ($ensured) {
+            return;
+        }
+        $ensured = true;
+        $alters = [
+            "ALTER TABLE `saas_plans` ADD COLUMN `can_link_page` TINYINT(1) NOT NULL DEFAULT 1",
+            "ALTER TABLE `saas_tenants` ADD COLUMN `override_storefront` TINYINT(1) NULL DEFAULT NULL",
+            "ALTER TABLE `saas_tenants` ADD COLUMN `override_link_page` TINYINT(1) NULL DEFAULT NULL",
+        ];
+        foreach ($alters as $sql) {
+            try {
+                $conn->exec($sql);
+            } catch (Throwable $e) {
+                // Column already exists or permissions restricted — safe to ignore
+            }
+        }
+    }
+}
+
 if (!function_exists('gp_get_tenant_info')) {
     function gp_get_tenant_info(PDO $conn, int $tenantId): ?array
     {
@@ -49,6 +76,7 @@ if (!function_exists('gp_get_tenant_info')) {
         if (isset($cache[$tenantId])) {
             return $cache[$tenantId];
         }
+        gp_ensure_link_page_entitlement_schema($conn);
         try {
             $st = $conn->prepare("
                 SELECT t.*,
@@ -57,7 +85,10 @@ if (!function_exists('gp_get_tenant_info')) {
                        p.max_vehicles, p.max_users, p.max_agencies,
                        COALESCE(p.can_analytics, 1) AS can_analytics,
                        COALESCE(p.can_custom_roles, 1) AS can_custom_roles,
-                       COALESCE(p.can_storefront, 1) AS can_storefront,
+                       COALESCE(p.can_storefront, 1) AS plan_can_storefront,
+                       COALESCE(p.can_link_page, 1) AS plan_can_link_page,
+                       COALESCE(t.override_storefront, p.can_storefront, 1) AS can_storefront,
+                       COALESCE(t.override_link_page, p.can_link_page, 1) AS can_link_page,
                        COALESCE(p.can_priority_support, 0) AS can_priority_support,
                        COALESCE(p.can_exports_api, 0) AS can_exports_api
                 FROM saas_tenants t
@@ -169,6 +200,7 @@ if (!function_exists('gp_tenant_usage_summary')) {
             'can_analytics'        => (int)($tenant['can_analytics'] ?? 1) === 1,
             'can_custom_roles'     => (int)($tenant['can_custom_roles'] ?? 1) === 1,
             'can_storefront'       => (int)($tenant['can_storefront'] ?? 1) === 1,
+            'can_link_page'        => (int)($tenant['can_link_page'] ?? 1) === 1,
             'can_priority_support' => (int)($tenant['can_priority_support'] ?? 0) === 1,
             'can_exports_api'      => (int)($tenant['can_exports_api'] ?? 0) === 1,
         ];
@@ -245,6 +277,103 @@ if (!function_exists('gp_get_site_settings')) {
             $st->execute([$tenantId]);
             $row = $st->fetch(PDO::FETCH_ASSOC);
             return $row ? array_merge($defaults, $row) : $defaults;
+        } catch (Throwable $e) {
+            return $defaults;
+        }
+    }
+}
+
+if (!function_exists('gp_get_link_page_settings')) {
+    /**
+     * Loads per-tenant Link-in-Bio page settings (auto-creating table & pre-filling from site/company defaults).
+     */
+    function gp_get_link_page_settings(PDO $conn, int $tenantId): array
+    {
+        static $ensured = false;
+        if (!$ensured) {
+            $ensured = true;
+            try {
+                $conn->exec("
+                    CREATE TABLE IF NOT EXISTS `saas_link_page_settings` (
+                        `tenant_id` INT PRIMARY KEY,
+                        `display_name` VARCHAR(160) DEFAULT '',
+                        `bio` VARCHAR(360) DEFAULT '',
+                        `theme_preset` ENUM('light','dark','navy','gradient') NOT NULL DEFAULT 'navy',
+                        `accent_color` VARCHAR(20) NOT NULL DEFAULT '#1d4ed8',
+                        `button_style` ENUM('pill','rounded','outline') NOT NULL DEFAULT 'pill',
+                        `show_whatsapp` TINYINT(1) NOT NULL DEFAULT 1,
+                        `whatsapp` VARCHAR(40) DEFAULT '',
+                        `whatsapp_label` VARCHAR(80) DEFAULT 'Réserver sur WhatsApp',
+                        `show_phone` TINYINT(1) NOT NULL DEFAULT 1,
+                        `phone` VARCHAR(40) DEFAULT '',
+                        `phone_label` VARCHAR(80) DEFAULT 'Appeler l\'agence',
+                        `show_maps` TINYINT(1) NOT NULL DEFAULT 1,
+                        `maps_url` VARCHAR(400) DEFAULT '',
+                        `maps_label` VARCHAR(80) DEFAULT 'Itinéraire Google Maps',
+                        `show_storefront` TINYINT(1) NOT NULL DEFAULT 1,
+                        `storefront_label` VARCHAR(80) DEFAULT 'Voir nos véhicules & Réserver',
+                        `instagram` VARCHAR(220) DEFAULT '',
+                        `facebook` VARCHAR(220) DEFAULT '',
+                        `tiktok` VARCHAR(220) DEFAULT '',
+                        `youtube` VARCHAR(220) DEFAULT '',
+                        `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+                    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+                ");
+            } catch (Throwable $e) {}
+        }
+
+        // Smart defaults pulled from existing company & storefront settings
+        $siteCfg = gp_get_site_settings($conn, $tenantId);
+        $comp = [];
+        try {
+            $stC = $conn->prepare('SELECT nom_ste, ville, adresse, tel FROM compte WHERE tenant_id = ? ORDER BY id DESC LIMIT 1');
+            $stC->execute([$tenantId]);
+            $comp = $stC->fetch(PDO::FETCH_ASSOC) ?: [];
+        } catch (Throwable $e) {}
+
+        $defaultMaps = '';
+        if (!empty($siteCfg['map_lat']) && !empty($siteCfg['map_lng'])) {
+            $defaultMaps = 'https://www.google.com/maps/search/?api=1&query=' . rawurlencode($siteCfg['map_lat'] . ',' . $siteCfg['map_lng']);
+        } elseif (!empty($comp['adresse']) || !empty($comp['ville'])) {
+            $defaultMaps = 'https://www.google.com/maps/search/?api=1&query=' . rawurlencode(trim(($comp['adresse'] ?? '') . ' ' . ($comp['ville'] ?? '')));
+        }
+
+        $defaults = [
+            'tenant_id'        => $tenantId,
+            'display_name'     => !empty($comp['nom_ste']) ? $comp['nom_ste'] : '',
+            'bio'              => 'Location de voitures récentes et assurées' . (!empty($comp['ville']) ? (' à ' . $comp['ville']) : '') . '. Réservation rapide et assistance 7j/7.',
+            'theme_preset'     => 'navy',
+            'accent_color'     => $siteCfg['accent_color'] ?: '#1d4ed8',
+            'button_style'     => 'pill',
+            'show_whatsapp'    => 1,
+            'whatsapp'         => $siteCfg['whatsapp'] ?: ($comp['tel'] ?? ''),
+            'whatsapp_label'   => 'Réserver sur WhatsApp',
+            'show_phone'       => 1,
+            'phone'            => $comp['tel'] ?? '',
+            'phone_label'      => "Appeler l'agence",
+            'show_maps'        => 1,
+            'maps_url'         => $defaultMaps,
+            'maps_label'       => 'Itinéraire Google Maps',
+            'show_storefront'  => 1,
+            'storefront_label' => 'Voir nos véhicules & Réserver',
+            'instagram'        => $siteCfg['instagram'] ?? '',
+            'facebook'         => $siteCfg['facebook'] ?? '',
+            'tiktok'           => '',
+            'youtube'          => '',
+        ];
+
+        try {
+            $st = $conn->prepare('SELECT * FROM saas_link_page_settings WHERE tenant_id = ? LIMIT 1');
+            $st->execute([$tenantId]);
+            $row = $st->fetch(PDO::FETCH_ASSOC);
+            if (!$row) {
+                return $defaults;
+            }
+            $merged = array_merge($defaults, $row);
+            if (trim((string)$merged['display_name']) === '' && $defaults['display_name'] !== '') {
+                $merged['display_name'] = $defaults['display_name'];
+            }
+            return $merged;
         } catch (Throwable $e) {
             return $defaults;
         }
