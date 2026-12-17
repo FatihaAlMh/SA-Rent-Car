@@ -517,7 +517,7 @@ $(document).ready(function(){
                                                 <input class="upload__input" type="file" name="image"  accept="image/*"  id="multiFiles"/>
 									            <div class="upload__files">
 									                <div class="col-xl-4 col-lg-4 col-md-4 col-sm-4 col-12">
-											            <img src="image/car/<?php echo $image;?>" class="effects img-fluid"/>
+											            <img src="/api/vehicle_photo.php?id=<?php echo (int)($_GET['idcar'] ?? 0); ?>" class="effects img-fluid"/>
 											        </div>
 									            </div>
                                             </div>

@@ -41,10 +41,11 @@ gp_require_auth();
             border: 1.5px solid rgba(255,255,255,0.22); background: rgba(255,255,255,0.12); color: inherit;
         }
         .lp-phone-screen.theme-light .lp-prev-btn { background: #fff; border-color: rgba(11,42,82,0.16); color: #0b2a52; }
-        .lp-prev-btn.is-primary { background: var(--prev-accent, #1d4ed8); color: #fff !important; border-color: transparent; }
+        .lp-phone-screen .lp-prev-btn.is-primary { background: var(--prev-accent, #1d4ed8); color: #ffffff !important; border-color: transparent; }
         .lp-phone-screen.style-pill .lp-prev-btn { border-radius: 999px; }
         .lp-phone-screen.style-rounded .lp-prev-btn { border-radius: 12px; }
         .lp-phone-screen.style-outline .lp-prev-btn { background: transparent !important; border: 2px solid var(--prev-accent, #1d4ed8) !important; color: inherit !important; border-radius: 999px; }
+        .lp-phone-screen.theme-light.style-outline .lp-prev-btn.is-primary { color: var(--prev-accent, #1d4ed8) !important; }
         .lp-prev-socials { display: flex; justify-content: center; gap: 10px; margin-top: 14px; }
         .lp-prev-socials span { width: 34px; height: 34px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: rgba(255,255,255,0.14); font-size: 0.9rem; }
         .lp-phone-screen.theme-light .lp-prev-socials span { background: rgba(11,42,82,0.08); }

@@ -50,25 +50,15 @@ if (isset($_POST['insert'])) {
             
              
     
-            $folder ="image/car/"; 
-
-            $image = $_FILES['image']['name']; 
-            
-            $path = $folder.$image ; 
-            
-            $target_file=$folder.basename($_FILES["image"]["name"]);
-            
-            
-            $imageFileType=pathinfo($target_file,PATHINFO_EXTENSION);
-            
-            
-            $allowed=array('jpeg','png' ,'jpg'); $filename=$_FILES['image']['name']; 
-            
-            $ext=pathinfo($filename, PATHINFO_EXTENSION);
-            
-            
-            
-            if(move_uploaded_file( $_FILES['image'] ['tmp_name'], $path))
+            require_once dirname(__DIR__) . '/media.php';
+            $__imgTmp = $_FILES['image']['tmp_name'] ?? '';
+            $__imgCheck = gp_media_validate_image($__imgTmp);
+            if (!$__imgCheck['ok']) {
+                echo '<div class="alert alert-danger m-3" role="alert"><i class="fa-solid fa-shield-halved mr-2"></i>' . htmlspecialchars($__imgCheck['error'], ENT_QUOTES, 'UTF-8') . '</div>';
+                return;
+            }
+            $image = 'db:' . substr($__imgCheck['sha256'], 0, 12) . '.' . $__imgCheck['ext'];
+            if (true)
                     {
                        
                         
@@ -115,7 +105,11 @@ if (isset($_POST['insert'])) {
             
             if ($count = $statement->execute())
                         {
-                          
+                            $__newCarId = (int)$conn->lastInsertId();
+                            if ($__newCarId > 0) {
+                                gp_save_vehicle_photo_db($conn, gp_tenant_id(), $__newCarId, $__imgTmp);
+                                $redirect = $__newCarId;
+                            }
                             ?>
                             <script>window.location.href ="details_car.php?idcar=<?php echo $redirect; ?>";</script> 
                             

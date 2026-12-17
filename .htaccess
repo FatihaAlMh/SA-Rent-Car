@@ -36,12 +36,16 @@ DirectoryIndex saas_home.php index.php
     RewriteRule ^agences/([a-zA-Z0-9_-]+)/?$ site.php?tenant=$1&page=accueil&clean=1 [L,QSA]
     RewriteRule ^agences/([a-zA-Z0-9_-]+)/(accueil|flotte|agences|reserver)/?$ site.php?tenant=$1&page=$2&clean=1 [L,QSA]
 
-    # 7. Clean URLs — B2C City Directory (/location-voiture/ and /location-voiture/{city}/)
+    # 7. Clean URLs — B2C City & Category Directory (/location-voiture/, /location-voiture/categorie/{cat}/, /location-voiture/{city}/)
     RewriteRule ^location-voiture/?$ location_voiture.php [L,QSA]
+    RewriteRule ^location-voiture/categorie/([a-z0-9-]+)/?$ location_voiture.php?category=$1 [L,QSA]
     RewriteRule ^location-voiture/([a-z0-9-]+)/?$ location_voiture.php?city=$1 [L,QSA]
 
-    # 8. Clean URLs — Multilingual B2B Homepages (/en/, /ar/)
-    RewriteRule ^(en|ar)/?$ pages.php?lang=$1&slug=home [L,QSA]
+    # 7b. Clean URL — On-Site Global Search (/recherche/)
+    RewriteRule ^recherche/?$ search.php [L,QSA]
+
+    # 8. Clean URLs — Multilingual B2B Homepages (/en/, /ar/) -> Full saas_home.php
+    RewriteRule ^(en|ar)/?$ saas_home.php?lang=$1 [L,QSA]
 
     # 9. Clean URLs — Blog (/blog/ and /blog/{slug}/)
     RewriteRule ^blog/?$ blog.php [L,QSA]

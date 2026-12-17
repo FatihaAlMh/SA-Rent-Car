@@ -1,432 +1,370 @@
 <?php
-// Storefront Page 1: DriveX-Inspired Scenic Coastal Hero + Floating Dark Booking Bar (Deep Navy #0B2A52 + Live DB)
-$featuredCars = array_slice($vehicles, 0, 6);
-$heroBgImg = file_exists(__DIR__ . '/../img/hero-coastal-drive.jpg') ? 'img/hero-coastal-drive.jpg' : '';
+// Storefront Page 1: Executive Moroccan Agency Feeling (inspired by horentcar.com/fr)
+// 100% dynamic per tenant: uses $companyName, $mainCity, $minPrice, $vehicles, $categories, $agencies, $whatsappNum
+$featuredCars = $vehicles;
+$heroBgImg    = file_exists(__DIR__ . '/../img/hero-coastal-drive.jpg') ? 'img/hero-coastal-drive.jpg' : '';
+$cityLabel    = !empty($mainCity) ? $mainCity : 'Maroc';
+$inCity       = (strtolower($cityLabel) === 'maroc') ? 'au Maroc' : ('à ' . $cityLabel);
+$minPriceFmt  = (!empty($showPrices) && !empty($minPrice) && $minPrice > 0)
+    ? number_format((float)$minPrice, 0, ',', ' ') . ' ' . $currency
+    : '';
+$waClean      = preg_replace('/[^0-9]/', '', (string)($whatsappNum ?? ''));
+
+$localFaq = [
+    [
+        'q' => "Quel est le prix d'une location de voiture {$inCity} ?",
+        'a' => $minPriceFmt !== ''
+            ? "Chez {$companyName}, nos tarifs démarrent dès {$minPriceFmt} / jour selon la catégorie (citadine économique, berline, SUV ou prestige) et la durée de location."
+            : "Chez {$companyName}, nos tarifs varient selon la catégorie choisie (citadine, berline, SUV ou prestige) et la durée de location, avec devis gratuit et transparent.",
+    ],
+    [
+        'q' => "Peut-on récupérer ou restituer le véhicule à l'aéroport ou en centre-ville ?",
+        'a' => "Oui. {$companyName} assure la livraison et la récupération en agence, à l'aéroport, à la gare ou directement à votre hôtel pour vous faire gagner du temps dès votre arrivée.",
+    ],
+    [
+        'q' => "Quels documents sont nécessaires pour louer une voiture ?",
+        'a' => "Une pièce d'identité valide (CIN ou passeport), un permis de conduire en cours de validité et la caution prévue au contrat (restituée au retour du véhicule).",
+    ],
+    [
+        'q' => "Proposez-vous des SUV, boîtes automatiques et locations longue durée ?",
+        'a' => "Oui, notre flotte de " . max(1, count($vehicles)) . " véhicules récents inclut des citadines, berlines, SUV et modèles familiaux disponibles en courte, moyenne ou longue durée avec tarifs dégressifs.",
+    ],
+    [
+        'q' => "Comment confirmer rapidement ma réservation ?",
+        'a' => "Sélectionnez vos dates et votre véhicule directement en ligne ou contactez-nous sur WhatsApp : vous recevez une confirmation rapide et votre contrat officiel prêt au départ.",
+    ],
+];
 ?>
 <style>
-    /* Full-Bleed Scenic Hero Banner */
-    .dx-hero {
+    /* Clean Minimal Executive Hero */
+    .ho-hero {
         position: relative;
-        min-height: 490px;
-        background-color: #071830;
+        min-height: 455px;
+        background-color: #09182e;
         background-image:
-            linear-gradient(95deg, rgba(7, 24, 48, 0.88) 0%, rgba(11, 42, 82, 0.62) 45%, rgba(11, 42, 82, 0.12) 100%),
+            linear-gradient(100deg, rgba(7, 19, 38, 0.88) 0%, rgba(11, 32, 62, 0.68) 54%, rgba(11, 32, 62, 0.25) 100%),
             url('<?php echo e($heroBgImg); ?>');
         background-size: cover;
         background-position: center right;
         display: flex;
         align-items: center;
-        padding: 58px 0 118px;
+        padding: 64px 0 116px;
         color: #ffffff;
     }
-    .dx-hero-copy { max-width: 540px; }
-    .dx-hero h1 {
-        font-size: clamp(2rem, 4vw, 3.1rem);
-        font-weight: 800;
-        line-height: 1.12;
+    .ho-eyebrow {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 0.8rem;
+        font-weight: 600;
+        color: rgba(255, 255, 255, 0.85);
+        margin-bottom: 14px;
+    }
+    .ho-price-pill {
+        background: rgba(245, 158, 11, 0.18);
+        border: 1px solid rgba(245, 158, 11, 0.45);
+        color: #fcd34d;
+        padding: 4px 12px;
+        border-radius: 999px;
+        font-weight: 700;
+        font-size: 0.76rem;
+    }
+    .ho-hero-copy { max-width: 540px; }
+    .ho-hero h1 {
+        font-size: clamp(1.9rem, 3.4vw, 2.75rem);
+        font-weight: 700;
+        line-height: 1.16;
         letter-spacing: -0.025em;
         margin: 0 0 14px;
         color: #ffffff;
     }
-    .dx-hero h1 .hl { color: #60a5fa; }
-    .dx-hero p {
+    .ho-hero p {
         font-size: 0.96rem;
-        line-height: 1.62;
-        color: rgba(255, 255, 255, 0.88);
+        line-height: 1.7;
+        color: rgba(241, 245, 249, 0.84);
         margin: 0 0 26px;
-        max-width: 440px;
+        max-width: 470px;
+        font-weight: 400;
     }
-    .dx-hero-cta {
-        display: inline-flex;
-        align-items: center;
-        gap: 12px;
-        background: #1d4ed8;
-        color: #ffffff !important;
-        text-decoration: none !important;
-        padding: 13px 26px;
-        border-radius: 10px;
-        font-size: 0.84rem;
-        font-weight: 800;
-        letter-spacing: 0.04em;
-        text-transform: uppercase;
-        box-shadow: 0 14px 28px -10px rgba(29, 78, 216, 0.72);
-        transition: transform 0.16s ease, background 0.16s ease;
+    .ho-hero-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+    .ho-btn-gold {
+        display: inline-flex; align-items: center; gap: 9px;
+        background: var(--gp-primary, #1d4ed8); color: #ffffff !important;
+        text-decoration: none !important; padding: 12px 24px; border-radius: 999px;
+        font-size: 0.86rem; font-weight: 600;
+        box-shadow: 0 12px 26px -10px rgba(0, 0, 0, 0.45);
+        transition: transform 0.16s ease, filter 0.16s ease;
     }
-    .dx-hero-cta:hover { background: #2563eb; transform: translateY(-2px); }
+    .ho-btn-gold:hover { transform: translateY(-2px); filter: brightness(1.08); }
+    .ho-btn-wa {
+        display: inline-flex; align-items: center; gap: 8px;
+        background: rgba(255, 255, 255, 0.12); border: 1px solid rgba(255, 255, 255, 0.28);
+        color: #ffffff !important; text-decoration: none !important;
+        padding: 12px 20px; border-radius: 999px; font-size: 0.86rem; font-weight: 600;
+        backdrop-filter: blur(8px); transition: transform 0.16s ease, background 0.16s ease;
+    }
+    .ho-btn-wa:hover { background: rgba(22, 163, 74, 0.9); border-color: transparent; transform: translateY(-2px); }
 
-    /* Overlapping Floating Dark Booking Bar (DriveX Signature) */
-    .dx-search-wrap {
-        position: relative;
-        z-index: 20;
-        margin-top: -78px;
-        margin-bottom: 36px;
-    }
+    /* Sleek Light Elevated Search Card (less heavy, more breathable) */
+    .dx-search-wrap { position: relative; z-index: 20; margin-top: -64px; margin-bottom: 56px; }
     .dx-search-shell {
-        background: #08182f;
-        border-radius: 18px;
-        padding: 0 14px 14px;
-        box-shadow: 0 26px 54px -18px rgba(7, 24, 48, 0.45);
-    }
-    .dx-search-tabs {
-        display: flex;
-        align-items: center;
-        gap: 4px;
-        padding: 6px 6px 0;
-        overflow-x: auto;
-    }
-    .dx-tab {
-        border: none;
-        background: transparent;
-        color: rgba(255, 255, 255, 0.68);
-        padding: 12px 18px;
-        font-size: 0.82rem;
-        font-weight: 700;
-        display: inline-flex;
-        align-items: center;
-        gap: 8px;
-        cursor: pointer;
-        border-radius: 12px 12px 0 0;
-        white-space: nowrap;
-        transition: all 0.15s ease;
-    }
-    .dx-tab.active {
-        background: #0f2950;
-        color: #60a5fa;
-    }
-    .dx-search-inner {
         background: #ffffff;
-        border-radius: 12px;
-        padding: 10px 12px;
+        border: 1px solid rgba(11, 42, 82, 0.08);
+        border-radius: 20px;
+        padding: 14px 18px 16px;
+        box-shadow: 0 24px 56px -22px rgba(11, 42, 82, 0.22);
+    }
+    .dx-search-tabs { display: flex; align-items: center; gap: 6px; padding: 0 0 12px; border-bottom: 1px solid #f1f5f9; margin-bottom: 12px; overflow-x: auto; }
+    .dx-tab {
+        border: none; background: transparent; color: #64748b;
+        padding: 7px 14px; font-size: 0.8rem; font-weight: 600;
+        display: inline-flex; align-items: center; gap: 7px; cursor: pointer;
+        border-radius: 999px; white-space: nowrap; transition: all 0.15s ease;
+    }
+    .dx-tab.active { background: #f1f5f9; color: #0b2a52; }
+    .dx-search-inner {
+        background: transparent;
+        padding: 2px 0;
         display: grid;
-        grid-template-columns: 1.35fr 1fr 0.85fr 1fr 0.85fr auto;
-        gap: 10px;
+        grid-template-columns: 1.4fr 1fr 0.8fr 1fr 0.8fr auto;
+        gap: 12px;
         align-items: center;
     }
-    .dx-field {
-        padding: 4px 10px;
-        border-right: 1px solid #e2e8f0;
-    }
+    .dx-field { padding: 2px 12px 2px 4px; border-right: 1px solid #eef2f6; }
     .dx-field:last-of-type { border-right: none; }
-    .dx-field label {
-        display: block;
-        font-size: 0.7rem;
-        font-weight: 700;
-        color: #64748b;
-        margin: 0 0 3px;
-    }
+    .dx-field label { display: block; font-size: 0.68rem; font-weight: 600; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.05em; margin: 0 0 4px; }
     .dx-field select, .dx-field input {
-        width: 100%;
-        border: none;
-        background: transparent;
-        font-size: 0.85rem;
-        font-weight: 700;
-        color: #0b2a52;
-        outline: none;
-        padding: 0;
+        width: 100%; border: none; background: transparent; font-size: 0.86rem; font-weight: 600; color: #0b2a52; outline: none;
     }
     .dx-search-btn {
-        background: #0b2a52;
-        color: #ffffff;
-        border: none;
-        border-radius: 10px;
-        padding: 14px 24px;
-        font-size: 0.82rem;
-        font-weight: 800;
-        letter-spacing: 0.04em;
-        text-transform: uppercase;
-        cursor: pointer;
-        white-space: nowrap;
-        transition: background 0.15s ease, transform 0.15s ease;
+        background: var(--gp-primary, #1d4ed8); color: #ffffff !important; border: none;
+        border-radius: 12px; padding: 13px 22px; font-size: 0.84rem; font-weight: 600;
+        cursor: pointer; white-space: nowrap; text-decoration: none !important;
+        transition: filter 0.15s ease, transform 0.15s ease;
     }
-    .dx-search-btn:hover { background: #164682; transform: translateY(-1px); }
+    .dx-search-btn:hover { filter: brightness(1.08); transform: translateY(-1px); }
 
-    /* 4-Column Trust Pillars Strip */
-    .dx-pillars {
-        display: grid;
-        grid-template-columns: repeat(4, 1fr);
+    /* Airy Section Headers */
+    .ho-sec { padding: 56px 0; }
+    .ho-sec-head {
+        display: flex; justify-content: space-between; align-items: flex-end;
+        flex-wrap: wrap; gap: 18px; margin-bottom: 28px;
+    }
+    .ho-kicker {
+        font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.09em;
+        color: var(--gp-primary, #1d4ed8); margin-bottom: 6px;
+    }
+    .ho-sec-head h2 { margin: 0; font-size: clamp(1.4rem, 2.4vw, 1.9rem); font-weight: 700; color: var(--gp-text); line-height: 1.25; }
+    .ho-sec-head p { margin: 8px 0 0; color: var(--gp-text-muted); font-size: 0.92rem; max-width: 560px; line-height: 1.65; }
+
+    /* Category Filter Pills */
+    .ho-cat-pills { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 22px; }
+    .ho-cat-pill {
+        border: 1px solid var(--gp-border-strong); background: var(--gp-surface); color: var(--gp-text);
+        padding: 8px 16px; border-radius: 999px; font-size: 0.82rem; font-weight: 700; cursor: pointer;
+        transition: all 0.15s ease;
+    }
+    .ho-cat-pill.active, .ho-cat-pill:hover {
+        background: var(--gp-primary, #1d4ed8); color: #ffffff; border-color: transparent;
+    }
+
+    /* Horizontal Moving Fleet Carousel */
+    .ho-carousel-head-actions { display: flex; align-items: center; gap: 8px; }
+    .ho-nav-arrow {
+        width: 42px; height: 42px; border-radius: 50%;
+        border: 1px solid var(--gp-border-strong); background: var(--gp-surface); color: var(--gp-text);
+        display: inline-flex; align-items: center; justify-content: center;
+        cursor: pointer; font-size: 0.92rem; transition: all 0.16s ease;
+    }
+    .ho-nav-arrow:hover { background: var(--gp-primary, #1d4ed8); color: #ffffff; border-color: transparent; }
+    .ho-fleet-grid {
+        display: flex;
+        flex-wrap: nowrap;
         gap: 20px;
-        padding: 10px 0 46px;
-        border-bottom: 1px solid var(--gp-border);
-        margin-bottom: 46px;
+        overflow-x: auto;
+        padding: 8px 2px 18px;
+        scrollbar-width: none;
+        -ms-overflow-style: none;
+        cursor: grab;
     }
-    .dx-pillar {
-        display: flex;
-        align-items: flex-start;
-        gap: 14px;
-    }
-    .dx-pillar-ic {
-        width: 44px;
-        height: 44px;
-        border-radius: 12px;
-        background: var(--gp-surface-2, #f2f5fa);
-        color: #0b2a52;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        font-size: 1.2rem;
-        flex-shrink: 0;
-    }
-    .dx-pillar h4 {
-        margin: 0 0 4px;
-        font-size: 0.92rem;
-        font-weight: 800;
-        color: var(--gp-text);
-    }
-    .dx-pillar p {
-        margin: 0;
-        font-size: 0.78rem;
-        color: var(--gp-text-muted);
-        line-height: 1.5;
-    }
-
-    /* Live Fleet Showcase */
-    .dx-sec-head {
-        display: flex;
-        align-items: flex-end;
-        justify-content: space-between;
-        gap: 16px;
-        margin-bottom: 24px;
-    }
-    .dx-sec-head h2 {
-        margin: 0;
-        font-size: clamp(1.55rem, 2.6vw, 2.2rem);
-        font-weight: 800;
-        color: var(--gp-text);
-        letter-spacing: -0.02em;
-    }
-    .dx-grid {
-        display: grid;
-        grid-template-columns: repeat(3, 1fr);
-        gap: 18px;
-        margin-bottom: 56px;
-    }
-    .dx-car-card {
+    .ho-fleet-grid::-webkit-scrollbar { display: none; }
+    .ho-fleet-grid:active { cursor: grabbing; }
+    .ho-car-card {
+        flex: 0 0 calc(33.333% - 14px);
+        min-width: 290px;
+        scroll-snap-align: start;
         background: var(--gp-surface);
         border: 1px solid var(--gp-border);
-        border-radius: 20px;
-        padding: 20px;
+        border-radius: 18px;
+        overflow: hidden;
         display: flex;
         flex-direction: column;
         justify-content: space-between;
+        box-shadow: var(--gp-shadow);
         transition: transform 0.18s ease, box-shadow 0.18s ease;
     }
-    .dx-car-card:hover { transform: translateY(-4px); box-shadow: var(--gp-shadow); }
-    .dx-car-img {
-        height: 170px;
-        background: var(--gp-surface-2, #f2f5fa);
-        border-radius: 14px;
+    .ho-car-card:hover { transform: translateY(-4px); }
+    .ho-car-media {
+        position: relative;
+        height: 190px;
+        background: linear-gradient(180deg, rgba(11,42,82,0.03) 0%, rgba(11,42,82,0.08) 100%);
         display: flex;
         align-items: center;
         justify-content: center;
-        margin-bottom: 14px;
-        padding: 12px;
+        padding: 14px;
     }
-    .dx-car-img img { max-width: 100%; max-height: 150px; object-fit: contain; }
-    .dx-car-title { font-size: 1.04rem; font-weight: 800; color: var(--gp-text); margin: 0 0 4px; }
-    .dx-car-meta { font-size: 0.78rem; color: var(--gp-text-muted); margin-bottom: 14px; }
-    .dx-car-foot {
-        display: flex; align-items: center; justify-content: space-between;
-        padding-top: 12px; border-top: 1px solid var(--gp-border);
+    .ho-car-media img { max-width: 100%; max-height: 162px; object-fit: contain; }
+    .ho-car-badge {
+        position: absolute; top: 12px; left: 12px;
+        background: rgba(8, 24, 47, 0.88); color: #ffffff;
+        font-size: 0.7rem; font-weight: 800; padding: 4px 10px; border-radius: 999px;
     }
-    .dx-price { font-size: 1.12rem; font-weight: 800; color: #0b2a52; }
-    .dx-price small { font-size: 0.74rem; font-weight: 600; color: var(--gp-text-muted); }
-
-    /* Rentcars-Inspired Freedom Banner + App Download + Newsletter Rewards (Deep Navy Theme) */
-    .rc-band {
-        background: #071830;
-        color: #ffffff;
-        padding: 54px 0 60px;
-        margin-top: 10px;
+    .ho-car-body { padding: 18px; flex: 1; display: flex; flex-direction: column; justify-content: space-between; }
+    .ho-car-title { margin: 0 0 8px; font-size: 1.08rem; font-weight: 800; color: var(--gp-text); }
+    .ho-car-specs {
+        display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px;
+        font-size: 0.76rem; font-weight: 600; color: var(--gp-text-muted);
     }
-    .rc-freedom-banner {
-        position: relative;
-        min-height: 280px;
-        border-radius: 22px;
-        overflow: hidden;
-        background-image:
-            linear-gradient(95deg, rgba(7, 24, 48, 0.86) 0%, rgba(11, 42, 82, 0.48) 52%, rgba(7, 24, 48, 0.20) 100%),
-            url('<?php echo e($heroBgImg); ?>');
-        background-size: cover;
-        background-position: center;
-        padding: 32px 36px;
-        display: flex;
-        flex-direction: column;
-        justify-content: space-between;
-        border: 1px solid rgba(147, 197, 253, 0.16);
-        margin-bottom: 28px;
+    .ho-spec-chip {
+        background: var(--gp-surface-2); padding: 4px 9px; border-radius: 8px;
+        display: inline-flex; align-items: center; gap: 5px;
     }
-    .rc-freedom-brand {
-        font-size: 1.35rem;
-        font-weight: 900;
-        letter-spacing: 0.03em;
-        color: #ffffff;
+    .ho-car-foot {
+        display: flex; align-items: center; justify-content: space-between; gap: 10px;
+        padding-top: 14px; border-top: 1px solid var(--gp-border);
     }
-    .rc-freedom-brand span { color: #60a5fa; }
-    .rc-freedom-stats {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 38px;
-    }
-    .rc-freedom-stats strong {
-        display: block;
-        font-size: 1.85rem;
-        font-weight: 800;
-        line-height: 1.1;
-        color: #ffffff;
-    }
-    .rc-freedom-stats small {
-        font-size: 0.8rem;
-        color: #bfdbfe;
-    }
-    .rc-story-grid {
-        display: grid;
-        grid-template-columns: 0.95fr 1.05fr;
-        gap: 32px;
-        align-items: start;
-        margin-bottom: 44px;
-    }
-    .rc-story-grid h3 {
-        margin: 0;
-        font-size: clamp(1.45rem, 2.5vw, 1.95rem);
-        font-weight: 800;
-        line-height: 1.2;
-        color: #ffffff;
-    }
-    .rc-story-grid p {
-        margin: 0;
-        font-size: 0.88rem;
-        line-height: 1.7;
-        color: #94a3b8;
-    }
-    .rc-app-card {
-        background: linear-gradient(135deg, #0b2345 0%, #103263 100%);
-        border: 1px solid rgba(147, 197, 253, 0.16);
-        border-radius: 22px;
-        padding: 34px 38px 0;
-        display: grid;
-        grid-template-columns: 1.1fr 0.9fr;
-        gap: 24px;
-        align-items: center;
-        overflow: hidden;
-        margin-bottom: 24px;
-    }
-    .rc-app-left { padding-bottom: 34px; }
-    .rc-app-left h3 { font-size: 1.6rem; font-weight: 800; margin: 0 0 8px; color: #ffffff; }
-    .rc-app-left p { font-size: 0.9rem; color: #cbd5e1; margin: 0 0 22px; }
-    .rc-store-badges { display: flex; flex-wrap: wrap; gap: 12px; }
-    .rc-store-btn {
-        display: inline-flex; align-items: center; gap: 10px;
-        background: #020814; color: #ffffff !important; text-decoration: none !important;
-        border: 1px solid rgba(255,255,255,0.22); border-radius: 10px;
-        padding: 9px 16px; transition: transform 0.15s ease, border-color 0.15s ease;
-    }
-    .rc-store-btn:hover { transform: translateY(-2px); border-color: #60a5fa; }
-    .rc-store-btn i { font-size: 1.45rem; }
-    .rc-store-btn small { display: block; font-size: 0.62rem; color: #94a3b8; line-height: 1; }
-    .rc-store-btn strong { display: block; font-size: 0.86rem; font-weight: 700; line-height: 1.25; }
-    .rc-phones-trio {
-        display: flex; align-items: flex-end; justify-content: center; gap: 0;
-        padding-top: 10px;
-    }
-    .rc-mini-phone {
-        width: 118px; background: #ffffff; color: #0b2a52;
-        border: 5px solid #020814; border-bottom: none; border-radius: 22px 22px 0 0;
-        padding: 10px 8px 16px; box-shadow: 0 18px 36px rgba(0,0,0,0.45);
-    }
-    .rc-mini-phone.center {
-        width: 138px; z-index: 3; margin: 0 -18px; padding-bottom: 28px;
-        background: linear-gradient(180deg, #0b2a52 0%, #0b2a52 38%, #ffffff 38%, #ffffff 100%);
-    }
-    .rc-news-card {
-        background: #0b2345;
-        border: 1px solid rgba(147, 197, 253, 0.15);
-        border-radius: 22px;
-        padding: 40px 28px;
-        text-align: center;
-    }
-    .rc-news-ic {
-        width: 56px; height: 56px; border-radius: 50%;
-        background: linear-gradient(135deg, #1d4ed8 0%, #60a5fa 100%);
-        color: #ffffff; font-size: 1.35rem;
+    .ho-price { font-size: 1.18rem; font-weight: 800; color: var(--gp-text); }
+    .ho-price small { display: block; font-size: 0.7rem; font-weight: 600; color: var(--gp-text-muted); }
+    .ho-car-btns { display: flex; gap: 7px; align-items: center; }
+    .ho-wa-mini {
+        width: 38px; height: 38px; border-radius: 10px;
+        background: rgba(22, 163, 74, 0.12); color: #16a34a !important;
         display: inline-flex; align-items: center; justify-content: center;
-        margin-bottom: 16px;
-        box-shadow: 0 0 0 8px rgba(96, 165, 250, 0.14);
+        font-size: 1.05rem; text-decoration: none !important;
     }
-    .rc-news-card h3 { font-size: 1.45rem; font-weight: 800; margin: 0 0 6px; color: #ffffff; }
-    .rc-news-card p { font-size: 0.86rem; color: #cbd5e1; margin: 0 0 24px; }
-    .rc-news-form {
-        max-width: 680px; margin: 0 auto;
-        display: grid; grid-template-columns: 1fr 1fr auto; gap: 12px; align-items: end;
-        text-align: left;
-    }
-    .rc-news-form label { display: block; font-size: 0.74rem; font-weight: 700; color: #cbd5e1; margin-bottom: 5px; }
-    .rc-news-form input {
-        width: 100%; height: 46px; border-radius: 10px;
-        border: 1px solid rgba(147, 197, 253, 0.25); background: rgba(7, 24, 48, 0.72);
-        color: #ffffff; padding: 0 14px; font-size: 0.85rem; outline: none;
-    }
-    .rc-news-form input:focus { border-color: #60a5fa; }
-    .rc-news-btn {
-        height: 46px; padding: 0 24px; border-radius: 10px; border: none;
-        background: #ffffff; color: #0b2a52; font-weight: 800; font-size: 0.85rem;
-        cursor: pointer; display: inline-flex; align-items: center; gap: 8px;
-        transition: background 0.15s ease, transform 0.15s ease;
-    }
-    .rc-news-btn:hover { background: #e2e8f0; transform: translateY(-1px); }
+    .ho-wa-mini:hover { background: #16a34a; color: #ffffff !important; }
 
-    @media (max-width: 900px) {
-        .rc-story-grid, .rc-app-card, .rc-news-form { grid-template-columns: 1fr; }
-        .rc-phones-trio { display: none; }
+    /* Cities / Pickup Locations Strip */
+    .ho-cities-band { background: var(--gp-surface-2); border-top: 1px solid var(--gp-border); border-bottom: 1px solid var(--gp-border); padding: 46px 0; }
+    .ho-city-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; }
+    .ho-city-card {
+        background: var(--gp-surface); border: 1px solid var(--gp-border); border-radius: 16px;
+        padding: 20px; display: flex; flex-direction: column; justify-content: space-between; gap: 10px;
+        text-decoration: none !important; color: var(--gp-text); transition: transform 0.16s ease, border-color 0.16s ease;
+    }
+    .ho-city-card:hover { transform: translateY(-3px); border-color: var(--gp-primary); }
+    .ho-city-ic {
+        width: 40px; height: 40px; border-radius: 12px;
+        background: var(--gp-primary-soft); color: var(--gp-primary);
+        display: inline-flex; align-items: center; justify-content: center; font-size: 1rem;
     }
 
-    @media (max-width: 1024px) {
+    /* 4 Values Grid (HO Rent Car signature) */
+    .ho-values-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; }
+    .ho-value-card {
+        background: var(--gp-surface); border: 1px solid var(--gp-border); border-radius: 16px;
+        padding: 22px; box-shadow: var(--gp-shadow);
+    }
+    .ho-value-ic {
+        width: 46px; height: 46px; border-radius: 14px; margin-bottom: 14px;
+        background: var(--gp-primary-soft); color: var(--gp-primary);
+        display: inline-flex; align-items: center; justify-content: center; font-size: 1.15rem;
+    }
+    .ho-value-card h3 { margin: 0 0 8px; font-size: 1.02rem; font-weight: 800; }
+    .ho-value-card p { margin: 0; font-size: 0.85rem; line-height: 1.6; color: var(--gp-text-muted); }
+
+    /* Local Story + FAQ + Newsletter Band */
+    .ho-dark-band { background: #08182f; color: #f8fafc; padding: 54px 0; margin-top: 24px; }
+    .ho-faq-wrap { max-width: 820px; margin: 0 auto; }
+    .ho-faq-item {
+        background: var(--gp-surface); border: 1px solid var(--gp-border);
+        border-radius: 14px; margin-bottom: 10px; overflow: hidden;
+    }
+    .ho-faq-item summary {
+        padding: 16px 20px; font-weight: 800; font-size: 0.94rem; cursor: pointer;
+        list-style: none; display: flex; justify-content: space-between; align-items: center;
+    }
+    .ho-faq-item summary::-webkit-details-marker { display: none; }
+    .ho-faq-item p { margin: 0; padding: 0 20px 16px; color: var(--gp-text-muted); font-size: 0.88rem; line-height: 1.65; }
+
+    .ho-news-card {
+        background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.14);
+        border-radius: 20px; padding: 32px 26px; text-align: center;
+    }
+    .ho-news-form {
+        display: grid; grid-template-columns: 1fr 1fr auto; gap: 10px;
+        max-width: 680px; margin: 18px auto 0;
+    }
+    .ho-news-form input {
+        height: 46px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.22);
+        background: rgba(255,255,255,0.10); color: #ffffff; padding: 0 14px; font-size: 0.88rem; outline: none;
+    }
+    .ho-news-form input::placeholder { color: rgba(255,255,255,0.65); }
+
+    /* Floating WhatsApp Button */
+    .ho-wa-fab {
+        position: fixed; right: 20px; bottom: 20px; z-index: 990;
+        background: #16a34a; color: #ffffff !important; text-decoration: none !important;
+        padding: 12px 18px; border-radius: 999px; font-weight: 800; font-size: 0.84rem;
+        display: inline-flex; align-items: center; gap: 8px;
+        box-shadow: 0 14px 32px -8px rgba(22, 163, 74, 0.65);
+    }
+    .ho-wa-fab:hover { background: #15803d; transform: translateY(-2px); }
+
+    @media (max-width: 991px) {
         .dx-search-inner { grid-template-columns: 1fr 1fr; }
-        .dx-field { border-right: none; border-bottom: 1px solid #e2e8f0; padding: 8px 6px; }
-        .dx-search-btn { grid-column: span 2; width: 100%; }
-        .dx-pillars { grid-template-columns: repeat(2, 1fr); }
-        .dx-grid { grid-template-columns: repeat(2, 1fr); }
+        .dx-field { border-right: none; border-bottom: 1px solid #e2e8f0; }
+        .ho-car-card { flex: 0 0 calc(50% - 10px); min-width: 270px; }
+        .ho-values-grid { grid-template-columns: repeat(2, 1fr); }
     }
     @media (max-width: 640px) {
-        .dx-hero { min-height: 360px; padding: 36px 0 88px; }
-        .dx-hero h1 { font-size: clamp(1.65rem, 7vw, 2.2rem); }
-        .dx-hero p { font-size: 0.88rem; margin-bottom: 20px; }
-        .dx-hero-cta { padding: 12px 20px; font-size: 0.78rem; }
-        .dx-search-wrap { margin-top: -64px; }
-        .dx-search-shell { padding: 0 10px 10px; border-radius: 16px; }
-        .dx-search-tabs { flex-wrap: wrap; gap: 4px; padding: 6px 2px 4px; overflow-x: visible; }
-        .dx-tab { flex: 1 1 auto; justify-content: center; padding: 9px 10px; font-size: 0.74rem; gap: 6px; border-radius: 10px; }
-        .dx-search-inner, .dx-pillars, .dx-grid { grid-template-columns: 1fr; }
-        .dx-search-btn { grid-column: span 1; }
+        .dx-search-inner, .ho-values-grid, .ho-news-form { grid-template-columns: 1fr; }
+        .ho-car-card { flex: 0 0 86%; min-width: 260px; }
+        .ho-hero { padding: 40px 0 110px; min-height: 440px; }
     }
 </style>
 
 <main>
-    <!-- 1. Full-Bleed Scenic Coastal Highway Hero Banner -->
-    <section class="dx-hero">
+    <!-- 1. Executive Hero Banner (HO Rent Car feeling) -->
+    <section class="ho-hero">
         <div class="sf-container" style="width:100%;">
-            <div class="dx-hero-copy">
+            <div class="ho-hero-copy">
+                <div class="ho-eyebrow">
+                    <i class="fa-solid fa-location-dot" style="color:#f59e0b;"></i>
+                    <span><?php echo e($siteCfg['hero_eyebrow'] ?: ("Location de voiture {$inCity}")); ?></span>
+                    <?php if ($minPriceFmt !== ''): ?>
+                        <span class="ho-price-pill">Dès <?php echo e($minPriceFmt); ?> / jour</span>
+                    <?php endif; ?>
+                </div>
                 <h1>
-                    <?php echo e($siteCfg['hero_title'] ?: 'Trouvez la Voiture Parfaite'); ?><br>
-                    Pour Chaque <span class="hl">Trajet</span>
+                    <?php echo e($siteCfg['hero_title'] ?: "Location de voiture {$inCity}"); ?>
                 </h1>
                 <p>
-                    <?php echo e($siteCfg['hero_subtitle'] ?: 'Explorez notre large gamme de véhicules récents et profitez de la liberté de voyager partout au Maroc à votre rythme.'); ?>
+                    <?php echo e($siteCfg['hero_subtitle'] ?: "Véhicules récents, entretenus et assurés avec {$companyName}. Livraison aéroport et centre-ville, réservation rapide en ligne ou sur WhatsApp au meilleur tarif."); ?>
                 </p>
-                <a href="<?php echo e($sfUrl('reserver')); ?>" class="dx-hero-cta">
-                    <span>Réserver Maintenant</span>
-                    <i class="fa-solid fa-circle-arrow-right"></i>
-                </a>
+                <div class="ho-hero-actions">
+                    <a href="<?php echo e($sfUrl('reserver')); ?>" class="ho-btn-gold">
+                        <span>Réserver ma voiture</span>
+                        <i class="fa-solid fa-arrow-right"></i>
+                    </a>
+                    <?php if ($waClean !== ''): ?>
+                    <a href="https://wa.me/<?php echo e($waClean); ?>?text=<?php echo rawurlencode("Bonjour {$companyName}, je souhaite réserver une voiture à {$cityLabel}."); ?>" target="_blank" rel="noopener noreferrer" class="ho-btn-wa">
+                        <i class="fa-brands fa-whatsapp" style="font-size:1.05rem;"></i>
+                        <span>WhatsApp</span>
+                    </a>
+                    <?php endif; ?>
+                </div>
             </div>
         </div>
     </section>
 
-    <!-- 2. Overlapping Dark-Frame Booking Search Bar -->
+    <!-- 2. Overlapping Elevated Booking Bar -->
     <div class="sf-container dx-search-wrap">
         <div class="dx-search-shell">
             <div class="dx-search-tabs">
-                <button type="button" class="dx-tab active" onclick="dxSwitchMode(this, 'short')"><i class="fa-solid fa-car-side"></i> Louer une voiture</button>
-                <button type="button" class="dx-tab" onclick="dxSwitchMode(this, 'long')"><i class="fa-regular fa-calendar-check"></i> Location Longue Durée</button>
-                <button type="button" class="dx-tab" onclick="dxSwitchMode(this, 'corp')"><i class="fa-solid fa-briefcase"></i> Location Entreprise</button>
+                <button type="button" class="dx-tab active" onclick="dxSwitchMode(this, 'short')"><i class="fa-solid fa-car-side"></i> Courte Durée</button>
+                <button type="button" class="dx-tab" onclick="dxSwitchMode(this, 'long')"><i class="fa-regular fa-calendar-check"></i> Longue Durée</button>
+                <button type="button" class="dx-tab" onclick="dxSwitchMode(this, 'corp')"><i class="fa-solid fa-briefcase"></i> Entreprises &amp; Pro</button>
             </div>
             <form action="site.php" method="GET" class="dx-search-inner">
                 <input type="hidden" name="tenant" value="<?php echo e($tenantSlug); ?>">
@@ -434,208 +372,221 @@ $heroBgImg = file_exists(__DIR__ . '/../img/hero-coastal-drive.jpg') ? 'img/hero
                 <input type="hidden" name="mode" id="dxRentMode" value="short">
 
                 <div class="dx-field">
-                    <label><i class="fa-solid fa-location-dot mr-1" style="color:#0b2a52;"></i> Lieu de prise en charge</label>
+                    <label>Agence / Aéroport</label>
                     <select name="agence">
-                        <option value="">Toutes les agences / Aéroports</option>
+                        <option value="">Toutes les agences (<?php echo e($cityLabel); ?>)</option>
                         <?php foreach ($agencies as $ag): ?>
                             <option value="<?php echo (int)$ag['id']; ?>"><?php echo e($ag['ville']); ?></option>
                         <?php endforeach; ?>
                     </select>
                 </div>
-
                 <div class="dx-field">
-                    <label>Date de départ</label>
+                    <label>Date départ</label>
                     <input type="date" name="from" value="<?php echo date('Y-m-d'); ?>" min="<?php echo date('Y-m-d'); ?>">
                 </div>
-
                 <div class="dx-field">
-                    <label>Heure départ</label>
+                    <label>Heure</label>
                     <input type="time" name="h_from" value="10:00">
                 </div>
-
                 <div class="dx-field">
-                    <label>Date de retour</label>
+                    <label>Date retour</label>
                     <input type="date" name="to" value="<?php echo date('Y-m-d', strtotime('+3 days')); ?>" min="<?php echo date('Y-m-d'); ?>">
                 </div>
-
                 <div class="dx-field">
-                    <label>Heure retour</label>
+                    <label>Heure</label>
                     <input type="time" name="h_to" value="10:00">
                 </div>
-
-                <button type="submit" class="dx-search-btn">Rechercher</button>
+                <button type="submit" class="dx-search-btn"><i class="fa-solid fa-magnifying-glass mr-1"></i> Rechercher</button>
             </form>
         </div>
     </div>
 
-    <!-- 3. 4-Column Trust Pillars -->
-    <div class="sf-container">
-        <div class="dx-pillars">
-            <div class="dx-pillar">
-                <div class="dx-pillar-ic"><i class="fa-solid fa-shield-halved"></i></div>
-                <div>
-                    <h4>Meilleur Prix Garanti</h4>
-                    <p>Des tarifs clairs et compétitifs sans aucun frais caché dès la réservation.</p>
-                </div>
-            </div>
-            <div class="dx-pillar">
-                <div class="dx-pillar-ic"><i class="fa-regular fa-calendar-xmark"></i></div>
-                <div>
-                    <h4>Annulation Gratuite</h4>
-                    <p>Modifiez ou annulez votre réservation facilement et en toute flexibilité.</p>
-                </div>
-            </div>
-            <div class="dx-pillar">
-                <div class="dx-pillar-ic"><i class="fa-solid fa-car"></i></div>
-                <div>
-                    <h4>Large Choix (<?php echo count($vehicles); ?> véh.)</h4>
-                    <p>Citadines, SUV, berlines et prestige entretenus et contrôlés avant chaque départ.</p>
-                </div>
-            </div>
-            <div class="dx-pillar">
-                <div class="dx-pillar-ic"><i class="fa-solid fa-headset"></i></div>
-                <div>
-                    <h4>Assistance 24/7</h4>
-                    <p>Notre équipe reste disponible à tout moment par téléphone ou WhatsApp.</p>
-                </div>
-            </div>
-        </div>
-
-        <!-- 4. Live Popular Fleet Grid -->
-        <div class="dx-sec-head">
+    <!-- 3. Exclusive Fleet Showcase with Live Category Filter -->
+    <section class="sf-container ho-sec" style="padding-top:10px;">
+        <div class="ho-sec-head">
             <div>
-                <h2>Nos Véhicules Populaires</h2>
-                <div style="font-size:0.86rem; color:var(--gp-text-muted); margin-top:4px;">Disponibilité en temps réel · Réservation immédiate avec contrat officiel</div>
+                <div class="ho-kicker"><?php echo e($companyName); ?> · Location de voitures au Maroc</div>
+                <h2>Notre flotte disponible <?php echo e($inCity); ?></h2>
+                <p>Choisissez parmi nos <?php echo max(1, count($vehicles)); ?> véhicules récents et assurés — tarifs transparents et réservation immédiate.</p>
             </div>
-            <a href="<?php echo e($sfUrl('flotte')); ?>" style="font-weight:800; color:#0b2a52; text-decoration:none; font-size:0.88rem;">
-                Voir toute la flotte <i class="fa-solid fa-arrow-right ml-1"></i>
-            </a>
+            <div class="ho-carousel-head-actions">
+                <button type="button" class="ho-nav-arrow" onclick="hoSlideFleet(-1)" aria-label="Véhicules précédents" title="Précédent">
+                    <i class="fa-solid fa-chevron-left"></i>
+                </button>
+                <button type="button" class="ho-nav-arrow" onclick="hoSlideFleet(1)" aria-label="Véhicules suivants" title="Suivant">
+                    <i class="fa-solid fa-chevron-right"></i>
+                </button>
+                <a href="<?php echo e($sfUrl('flotte')); ?>" class="sf-btn-outline" style="font-size:0.84rem;">
+                    Voir toute la flotte <i class="fa-solid fa-arrow-right ml-1"></i>
+                </a>
+            </div>
         </div>
 
-        <div class="dx-grid">
-            <?php foreach ($featuredCars as $car):
-                $cImg = (!empty($car['image']) && file_exists(__DIR__ . '/../image/car/' . $car['image']))
-                    ? 'image/car/' . $car['image']
-                    : 'img/hero-car-topdown.png';
-            ?>
-            <div class="dx-car-card">
-                <div>
-                    <div class="dx-car-img">
-                        <img src="<?php echo e($cImg); ?>" alt="<?php echo e($car['marque'] . ' ' . $car['modele']); ?>">
-                    </div>
-                    <h3 class="dx-car-title"><?php echo e(trim(($car['marque'] ?? '') . ' ' . ($car['modele'] ?? ''))); ?></h3>
-                    <div class="dx-car-meta">
-                        <?php echo e($car['cat_name'] ?: 'Confort'); ?> · <?php echo e($car['Carburant'] ?: 'Diesel'); ?> · <?php echo e($car['agence_ville'] ?: 'Agence'); ?>
-                    </div>
-                </div>
-                <div class="dx-car-foot">
-                    <div class="dx-price">
-                        <?php echo number_format((float)$car['prix_jour'], 0, ',', ' '); ?> <?php echo e($currency); ?> <small>/ jour</small>
-                    </div>
-                    <a href="<?php echo e($sfUrl('reserver', ['car' => (int)$car['id']])); ?>" class="dx-search-btn" style="padding: 9px 16px; font-size: 0.74rem; text-decoration:none;">
-                        Réserver
-                    </a>
-                </div>
-            </div>
+        <?php if (!empty($categories)): ?>
+        <div class="ho-cat-pills" role="tablist">
+            <button type="button" class="ho-cat-pill active" onclick="hoFilterCat(this, 'all')">Tous les modèles</button>
+            <?php foreach (array_slice($categories, 0, 7) as $cat): ?>
+                <button type="button" class="ho-cat-pill" onclick="hoFilterCat(this, '<?php echo (int)$cat['id']; ?>')"><?php echo e($cat['categorie']); ?></button>
             <?php endforeach; ?>
         </div>
-    </div>
+        <?php endif; ?>
 
-    <!-- 5. Rentcars-Inspired Dark Navy Band: Freedom Banner + Mobile App Download + Email Rewards -->
-    <section class="rc-band">
-        <div class="sf-container">
-            <!-- Scenic Freedom Banner -->
-            <div class="rc-freedom-banner">
-                <div class="rc-freedom-brand"><?php echo e($companyName); ?> <span>· Maroc</span></div>
-                <div class="rc-freedom-stats">
-                    <div>
-                        <strong><?php echo max(1, count($agencies)); ?>+ agences &amp; villes</strong>
-                        <small>pour choisir votre point de départ</small>
-                    </div>
-                    <div>
-                        <strong>Plus de <?php echo max(1, count($vehicles)); ?> véhicules</strong>
-                        <small>récents, assurés et prêts à partir</small>
-                    </div>
+        <div class="ho-fleet-grid" id="hoFleetGrid">
+            <?php foreach ($featuredCars as $car):
+                $cImg = gp_vehicle_photo_url((int)$car['id'], (string)($car['image'] ?? ''));
+                $carTitle = trim(($car['marque'] ?? '') . ' ' . ($car['modele'] ?? ''));
+            ?>
+            <article class="ho-car-card" data-cat="<?php echo (int)($car['id_categorie'] ?? 0); ?>">
+                <div class="ho-car-media">
+                    <span class="ho-car-badge"><?php echo e($car['cat_name'] ?: 'Disponible'); ?></span>
+                    <img src="<?php echo e($cImg); ?>" alt="<?php echo e($carTitle); ?>" loading="lazy">
                 </div>
-            </div>
-
-            <!-- Split Story Row -->
-            <div class="rc-story-grid">
-                <h3>La liberté qu'il vous faut pour explorer le Maroc</h3>
-                <p>
-                    <strong><?php echo e($companyName); ?></strong> vous accompagne pour transformer chaque déplacement en une expérience fluide et sereine — avec la liberté de rouler en toute sécurité, des véhicules contrôlés avant chaque remise des clés et un service client disponible 24/7. Recherchez, comparez et réservez votre voiture en quelques secondes, au meilleur tarif garanti.
-                </p>
-            </div>
-
-            <!-- Download Our App Banner with 3 Overlapping iPhones -->
-            <div class="rc-app-card">
-                <div class="rc-app-left">
-                    <h3>Téléchargez notre application maintenant</h3>
-                    <p>Comparez les tarifs et réservez votre véhicule où que vous soyez. Rapide, fluide et connecté en temps réel.</p>
-                    <div class="rc-store-badges">
-                        <a href="<?php echo e($sfUrl('reserver')); ?>" class="rc-store-btn">
-                            <i class="fa-brands fa-google-play" style="color:#60a5fa;"></i>
-                            <div><small>DISPONIBLE SUR</small><strong>Google Play</strong></div>
-                        </a>
-                        <a href="<?php echo e($sfUrl('reserver')); ?>" class="rc-store-btn">
-                            <i class="fa-brands fa-apple"></i>
-                            <div><small>TÉLÉCHARGER SUR</small><strong>App Store</strong></div>
-                        </a>
-                    </div>
-                </div>
-                <div class="rc-phones-trio" aria-hidden="true">
-                    <div class="rc-mini-phone">
-                        <div style="font-size:0.55rem; font-weight:800; color:#0b2a52; margin-bottom:6px;">Mes locations</div>
-                        <div style="background:#dcfce7; color:#166534; font-size:0.48rem; font-weight:700; padding:3px 5px; border-radius:4px; margin-bottom:5px;">Confirmée ✓</div>
-                        <div style="height:26px; background:#f2f5fa; border-radius:5px; margin-bottom:5px;"></div>
-                        <div style="height:26px; background:#f2f5fa; border-radius:5px;"></div>
-                    </div>
-                    <div class="rc-mini-phone center">
-                        <div style="font-size:0.62rem; font-weight:900; color:#ffffff; text-align:center; margin-bottom:10px;"><?php echo e($companyName); ?></div>
-                        <div style="background:#ffffff; border-radius:8px; padding:6px; box-shadow:0 4px 10px rgba(0,0,0,0.1); margin-bottom:6px;">
-                            <div style="font-size:0.5rem; color:#64748b; margin-bottom:4px;">Rechercher une voiture</div>
-                            <div style="background:#1d4ed8; color:#fff; text-align:center; font-size:0.52rem; font-weight:700; padding:4px; border-radius:5px;">Rechercher</div>
+                <div class="ho-car-body">
+                    <div>
+                        <h3 class="ho-car-title"><?php echo e($carTitle); ?></h3>
+                        <div class="ho-car-specs">
+                            <span class="ho-spec-chip"><i class="fa-solid fa-gas-pump"></i> <?php echo e($car['Carburant'] ?: 'Diesel'); ?></span>
+                            <?php if (!empty($car['nbr_porte_vehicule'])): ?>
+                            <span class="ho-spec-chip"><i class="fa-solid fa-door-open"></i> <?php echo (int)$car['nbr_porte_vehicule']; ?> portes</span>
+                            <?php endif; ?>
+                            <span class="ho-spec-chip"><i class="fa-solid fa-location-dot"></i> <?php echo e($car['agence_ville'] ?: $cityLabel); ?></span>
                         </div>
-                        <img src="img/hero-car-topdown.png" alt="" style="width:100%; height:44px; object-fit:contain;">
                     </div>
-                    <div class="rc-mini-phone">
-                        <div style="font-size:0.55rem; font-weight:800; color:#0b2a52; margin-bottom:6px;">Tarifs Live</div>
-                        <div style="height:24px; background:#f2f5fa; border-radius:5px; margin-bottom:5px;"></div>
-                        <div style="background:#0b2a52; color:#fff; font-size:0.5rem; font-weight:700; text-align:center; padding:4px; border-radius:5px;">Réserver</div>
+                    <div class="ho-car-foot">
+                        <div class="ho-price">
+                            <?php if (!empty($showPrices) && (float)$car['prix_jour'] > 0): ?>
+                                <?php echo number_format((float)$car['prix_jour'], 0, ',', ' ') . ' ' . e($currency); ?>
+                                <small>par jour</small>
+                            <?php else: ?>
+                                Sur devis
+                                <small>tarif personnalisé</small>
+                            <?php endif; ?>
+                        </div>
+                        <div class="ho-car-btns">
+                            <?php if ($waClean !== ''): ?>
+                            <a href="https://wa.me/<?php echo e($waClean); ?>?text=<?php echo rawurlencode("Bonjour {$companyName}, je souhaite réserver la {$carTitle}."); ?>" target="_blank" rel="noopener noreferrer" class="ho-wa-mini" title="Réserver sur WhatsApp">
+                                <i class="fa-brands fa-whatsapp"></i>
+                            </a>
+                            <?php endif; ?>
+                            <a href="<?php echo e($sfUrl('reserver', ['car' => (int)$car['id']])); ?>" class="dx-search-btn" style="padding:10px 16px; font-size:0.78rem;">
+                                Réserver
+                            </a>
+                        </div>
                     </div>
                 </div>
-            </div>
+            </article>
+            <?php endforeach; ?>
+        </div>
+    </section>
 
-            <!-- Email Rewards / Newsletter Subscription Card (Live Connected to DB) -->
-            <div class="rc-news-card">
-                <div class="rc-news-ic"><i class="fa-regular fa-envelope"></i></div>
-                <h3>Les meilleures offres arrivent d'abord par e-mail</h3>
-                <p>Inscrivez-vous pour débloquer nos remises exclusives, codes promo et offres longue durée.</p>
-                <form id="rcNewsForm" class="rc-news-form" onsubmit="return rcSubmitNewsletter(event)">
+    <!-- 4. Pickup Locations / Cities Strip (HO Rent Car signature) -->
+    <?php if (!empty($agencies)): ?>
+    <section class="ho-cities-band">
+        <div class="sf-container">
+            <div class="ho-sec-head">
+                <div>
+                    <div class="ho-kicker">Réseau &amp; Points de Retrait</div>
+                    <h2>Louez votre voiture dans nos agences &amp; villes</h2>
+                    <p>Récupérez votre véhicule en agence, à l'aéroport ou demandez une livraison rapide.</p>
+                </div>
+                <?php if (!empty($showAgencies)): ?>
+                <a href="<?php echo e($sfUrl('agences')); ?>" class="sf-btn-outline" style="font-size:0.84rem;">Toutes nos adresses</a>
+                <?php endif; ?>
+            </div>
+            <div class="ho-city-grid">
+                <?php foreach (array_slice($agencies, 0, 6) as $ag): ?>
+                <a href="<?php echo e($sfUrl('flotte', ['agence' => (int)$ag['id']])); ?>" class="ho-city-card">
+                    <div class="d-flex align-items-center" style="gap:12px;">
+                        <span class="ho-city-ic"><i class="fa-solid fa-location-dot"></i></span>
+                        <div>
+                            <strong style="font-size:1.02rem;"><?php echo e($ag['ville'] ?: $cityLabel); ?></strong>
+                            <div style="font-size:0.78rem; color:var(--gp-text-muted);"><?php echo e($ag['adresse'] ?: 'Agence & livraison aéroport'); ?></div>
+                        </div>
+                    </div>
+                    <div style="font-size:0.8rem; font-weight:700; color:var(--gp-primary);">Voir les véhicules <i class="fa-solid fa-arrow-right ml-1"></i></div>
+                </a>
+                <?php endforeach; ?>
+            </div>
+        </div>
+    </section>
+    <?php endif; ?>
+
+    <!-- 5. Our 4 Core Values (Transparence, Professionnalisme, Disponibilité, Qualité) -->
+    <section class="sf-container ho-sec">
+        <div class="ho-sec-head">
+            <div>
+                <div class="ho-kicker">Pourquoi choisir <?php echo e($companyName); ?> ?</div>
+                <h2>Les valeurs qui accompagnent chaque location</h2>
+            </div>
+        </div>
+        <div class="ho-values-grid">
+            <div class="ho-value-card">
+                <div class="ho-value-ic"><i class="fa-solid fa-tags"></i></div>
+                <h3>Transparence</h3>
+                <p>Tarifs clairs affichés dès le départ, contrat officiel détaillé et aucun frais caché au comptoir.</p>
+            </div>
+            <div class="ho-value-card">
+                <div class="ho-value-ic"><i class="fa-solid fa-user-shield"></i></div>
+                <h3>Professionnalisme</h3>
+                <p>Équipe dédiée, remise rapide des clés et accompagnement personnalisé pour particuliers et entreprises.</p>
+            </div>
+            <div class="ho-value-card">
+                <div class="ho-value-ic"><i class="fa-solid fa-clock"></i></div>
+                <h3>Disponibilité 24/7</h3>
+                <p>Réservation en ligne continue, support WhatsApp réactif et livraisons aéroport, gare ou hôtel.</p>
+            </div>
+            <div class="ho-value-card">
+                <div class="ho-value-ic"><i class="fa-solid fa-award"></i></div>
+                <h3>Qualité &amp; Sécurité</h3>
+                <p>Flotte récente de <?php echo max(1, count($vehicles)); ?> véhicules régulièrement révisés, nettoyés et assurés avant chaque départ.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- 6. Local SEO FAQ Accordion -->
+    <section class="sf-container ho-sec" style="padding-top:10px;">
+        <div class="ho-sec-head" style="justify-content:center; text-align:center;">
+            <div>
+                <div class="ho-kicker">Questions Fréquentes</div>
+                <h2>Tout savoir sur la location de voiture <?php echo e($inCity); ?></h2>
+            </div>
+        </div>
+        <div class="ho-faq-wrap">
+            <?php foreach ($localFaq as $idx => $fq): ?>
+            <details class="ho-faq-item" <?php echo $idx === 0 ? 'open' : ''; ?>>
+                <summary><?php echo e($fq['q']); ?> <i class="fa-solid fa-chevron-down" style="font-size:0.78rem; color:var(--gp-text-muted);"></i></summary>
+                <p><?php echo e($fq['a']); ?></p>
+            </details>
+            <?php endforeach; ?>
+        </div>
+    </section>
+
+    <!-- 7. Dark Navy Offres Privilèges / Newsletter Band -->
+    <section class="ho-dark-band">
+        <div class="sf-container">
+            <div class="ho-news-card">
+                <h2 style="margin:0 0 8px; font-size:1.5rem; font-weight:800; color:#fff;">Recevez les offres exclusives de <?php echo e($companyName); ?></h2>
+                <p style="margin:0 auto; max-width:540px; color:rgba(226,232,240,0.82); font-size:0.9rem;">Codes promo saisonniers, tarifs longue durée et nouveautés de notre flotte partout au Maroc.</p>
+                <form id="rcNewsForm" class="ho-news-form" onsubmit="return rcSubmitNewsletter(event)">
                     <input type="hidden" name="action" value="newsletter">
                     <input type="hidden" name="tenant" value="<?php echo e($tenantSlug); ?>">
                     <input type="hidden" name="_csrf" value="<?php echo e(gp_csrf_token()); ?>">
-                    <div>
-                        <label>Nom</label>
-                        <input type="text" name="name" placeholder="Ex : Karim Bennani">
-                    </div>
-                    <div>
-                        <label>Email *</label>
-                        <input type="email" name="email" required placeholder="exemple@email.com">
-                    </div>
-                    <button type="submit" class="rc-news-btn">
-                        <span>S'inscrire</span>
-                        <i class="fa-regular fa-envelope"></i>
-                    </button>
+                    <input type="text" name="name" placeholder="Votre nom">
+                    <input type="email" name="email" required placeholder="Votre adresse email *">
+                    <button type="submit" class="dx-search-btn">S'inscrire</button>
                 </form>
                 <div id="rcNewsMsg" style="display:none; max-width:680px; margin:12px auto 0; font-size:0.82rem; padding:8px 12px; border-radius:8px;"></div>
-                <div style="font-size:0.72rem; color:#94a3b8; margin-top:14px;">
-                    Vous recevrez les offres exclusives de <?php echo e($companyName); ?>. Désinscription en 1 clic à tout moment.
-                </div>
             </div>
         </div>
     </section>
 </main>
+
+<?php if ($waClean !== ''): ?>
+<a href="https://wa.me/<?php echo e($waClean); ?>?text=<?php echo rawurlencode("Bonjour {$companyName}, je souhaite un devis pour louer une voiture à {$cityLabel}."); ?>" target="_blank" rel="noopener noreferrer" class="ho-wa-fab">
+    <i class="fa-brands fa-whatsapp" style="font-size:1.2rem;"></i>
+    <span>WhatsApp Direct</span>
+</a>
+<?php endif; ?>
 
 <script>
 function dxSwitchMode(btn, mode) {
@@ -644,6 +595,64 @@ function dxSwitchMode(btn, mode) {
     var inp = document.getElementById('dxRentMode');
     if (inp) inp.value = mode;
 }
+function hoSlideFleet(dir) {
+    var track = document.getElementById('hoFleetGrid');
+    if (!track) return;
+    var firstVisible = Array.from(track.querySelectorAll('.ho-car-card')).find(function(c){ return c.style.display !== 'none'; });
+    var step = firstVisible ? (firstVisible.offsetWidth + 20) : 340;
+    if (dir > 0 && (track.scrollLeft + track.clientWidth >= track.scrollWidth - 10)) {
+        track.scrollTo({ left: 0, behavior: 'smooth' });
+    } else if (dir < 0 && track.scrollLeft <= 10) {
+        track.scrollTo({ left: track.scrollWidth, behavior: 'smooth' });
+    } else {
+        track.scrollBy({ left: dir * step, behavior: 'smooth' });
+    }
+}
+function hoFilterCat(btn, catId) {
+    document.querySelectorAll('.ho-cat-pill').forEach(function(p){ p.classList.remove('active'); });
+    if (btn) btn.classList.add('active');
+    document.querySelectorAll('#hoFleetGrid .ho-car-card').forEach(function(card){
+        if (catId === 'all' || card.getAttribute('data-cat') === String(catId)) {
+            card.style.display = 'flex';
+        } else {
+            card.style.display = 'none';
+        }
+    });
+    var track = document.getElementById('hoFleetGrid');
+    if (track) track.scrollTo({ left: 0, behavior: 'smooth' });
+}
+(function(){
+    var track = document.getElementById('hoFleetGrid');
+    if (!track) return;
+    var paused = false;
+    var resumeTimer = null;
+    function pauseTemp(ms) {
+        paused = true;
+        clearTimeout(resumeTimer);
+        if (ms) { resumeTimer = setTimeout(function(){ paused = false; }, ms); }
+    }
+    track.addEventListener('mouseenter', function(){ paused = true; });
+    track.addEventListener('mouseleave', function(){ paused = false; });
+    track.addEventListener('touchstart', function(){ pauseTemp(0); }, { passive: true });
+    track.addEventListener('touchend', function(){ pauseTemp(3000); }, { passive: true });
+    track.addEventListener('wheel', function(){ pauseTemp(2500); }, { passive: true });
+
+    // Smooth continuous horizontal auto-glide (pauses on hover/touch/reduced-motion)
+    var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!reduced) {
+        var speed = 0.65;
+        function tick() {
+            if (!paused && !document.hidden && track.scrollWidth > track.clientWidth + 10) {
+                track.scrollLeft += speed;
+                if (track.scrollLeft + track.clientWidth >= track.scrollWidth - 2) {
+                    track.scrollLeft = 0;
+                }
+            }
+            requestAnimationFrame(tick);
+        }
+        requestAnimationFrame(tick);
+    }
+})();
 function rcSubmitNewsletter(ev) {
     ev.preventDefault();
     var form = document.getElementById('rcNewsForm');
@@ -674,3 +683,4 @@ function rcSubmitNewsletter(ev) {
     return false;
 }
 </script>
+<script src="/js/scroll-reveal.js" defer></script>

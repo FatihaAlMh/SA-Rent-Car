@@ -191,6 +191,36 @@ if ($type === 'agences') {
             echo "    <priority>0.8</priority>\n";
             echo "  </url>\n";
         }
+
+        // Include B2C vehicle category landing pages (/location-voiture/categorie/{slug}/)
+        $stCats = $db->query("
+            SELECT DISTINCT g.categorie
+            FROM categorie g
+            INNER JOIN vehicule v ON v.id_categorie = g.id AND LOWER(COALESCE(v.etat_car,'park')) = 'park'
+            INNER JOIN saas_tenants t ON t.id = g.tenant_id
+            LEFT JOIN saas_plans p ON p.id = t.plan_id
+            WHERE t.status IN ('active', 'trial')
+              AND (t.subscription_end IS NULL OR t.subscription_end >= CURDATE())
+              AND COALESCE(t.override_storefront, p.can_storefront, 1) = 1
+              AND g.categorie IS NOT NULL AND TRIM(g.categorie) != ''
+        ");
+        if ($stCats) {
+            $catSlugs = [];
+            foreach ($stCats->fetchAll(PDO::FETCH_COLUMN) as $catName) {
+                $cs = gp_seo_slug((string)$catName);
+                if ($cs !== '') {
+                    $catSlugs[$cs] = true;
+                }
+            }
+            foreach (array_keys($catSlugs) as $cs) {
+                echo "  <url>\n";
+                echo '    <loc>' . $xmlEscape(gp_abs_url("/location-voiture/categorie/{$cs}/")) . "</loc>\n";
+                echo '    <lastmod>' . $today . "</lastmod>\n";
+                echo "    <changefreq>daily</changefreq>\n";
+                echo "    <priority>0.8</priority>\n";
+                echo "  </url>\n";
+            }
+        }
     } catch (Throwable $e) {
         // Fail gracefully with hub URL only if DB is unavailable
     }

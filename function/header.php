@@ -360,16 +360,27 @@ $gpRoleBadge = $gpRoleInfo ? $gpRoleInfo['badge'] : 'gp-pill-primary';
                                         if (!firstRun || res.unread_count > 0) {
                                             var host = document.getElementById('gpWebResToastHost');
                                             if (!host || host.children.length >= 2) return;
+                                            var isConflict = Number(item.is_conflict || 0) === 1;
+                                            var borderCol = isConflict ? '#dc2626' : 'var(--gp-primary)';
+                                            var shadowCol = isConflict ? 'rgba(220,38,38,0.35)' : 'rgba(29,78,216,0.35)';
                                             var toast = document.createElement('div');
-                                            toast.style.cssText = 'background:var(--gp-surface);color:var(--gp-text);border:1.5px solid var(--gp-primary);border-radius:16px;padding:14px 16px;box-shadow:0 18px 42px -12px rgba(29,78,216,0.35);font-size:0.82rem;';
+                                            toast.style.cssText = 'background:var(--gp-surface);color:var(--gp-text);border:1.5px solid ' + borderCol + ';border-radius:16px;padding:14px 16px;box-shadow:0 18px 42px -12px ' + shadowCol + ';font-size:0.82rem;';
+                                            var conflictHtml = isConflict
+                                                ? '<div style="background:rgba(220,38,38,0.12);border:1px solid rgba(220,38,38,0.35);color:#dc2626;border-radius:10px;padding:7px 9px;margin:6px 0 8px;font-size:0.74rem;line-height:1.4;">' +
+                                                      '<strong><i class="fa-solid fa-triangle-exclamation mr-1"></i>Véhicule déjà réservé / Indisponible !</strong><br>' +
+                                                      (item.conflict_info ? '<span>' + item.conflict_info + '</span><br>' : '') +
+                                                      '<span>Contactez le client (' + (item.client_tel || '—') + ') pour proposer un autre véhicule.</span>' +
+                                                  '</div>'
+                                                : '';
                                             toast.innerHTML =
                                                 '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">' +
-                                                    '<strong style="color:var(--gp-primary);"><i class="fa-solid fa-bell mr-1"></i>Nouvelle Réservation Web</strong>' +
+                                                    '<strong style="color:' + borderCol + ';"><i class="fa-solid ' + (isConflict ? 'fa-triangle-exclamation' : 'fa-bell') + ' mr-1"></i>' + (isConflict ? 'Réservation Web — Conflit' : 'Nouvelle Réservation Web') + '</strong>' +
                                                     '<button type="button" onclick="this.closest(\'div\').parentNode.remove()" style="border:none;background:none;color:var(--gp-text-muted);cursor:pointer;font-size:1rem;line-height:1;">&times;</button>' +
                                                 '</div>' +
                                                 '<div style="font-weight:700;">' + (item.client_prenom || '') + ' ' + (item.client_nom || '') + ' — ' + (item.marque || '') + ' ' + (item.modele || '') + '</div>' +
-                                                '<div style="color:var(--gp-text-muted);font-size:0.75rem;margin:3px 0 8px;">' + item.date_livraison + ' &rarr; ' + item.date_reception + ' · <strong>' + Math.round(item.total_amount) + ' MAD</strong> (' + item.voucher_code + ')</div>' +
-                                                '<a href="list_reservation.php?voucher=' + encodeURIComponent(item.id) + '" class="btn btn-primary btn-sm w-100 py-1" style="font-size:0.76rem;border-radius:10px;">Voir les détails &amp; valider &rarr;</a>';
+                                                '<div style="color:var(--gp-text-muted);font-size:0.75rem;margin:3px 0 6px;">' + item.date_livraison + ' &rarr; ' + item.date_reception + ' · <strong>' + Math.round(item.total_amount) + ' MAD</strong> (' + item.voucher_code + ')</div>' +
+                                                conflictHtml +
+                                                '<a href="list_reservation.php?voucher=' + encodeURIComponent(item.id) + '" class="btn ' + (isConflict ? 'btn-danger' : 'btn-primary') + ' btn-sm w-100 py-1" style="font-size:0.76rem;border-radius:10px;">' + (isConflict ? 'Voir le conflit &amp; contacter le client &rarr;' : 'Voir les détails &amp; valider &rarr;') + '</a>';
                                             host.appendChild(toast);
                                         }
                                     }

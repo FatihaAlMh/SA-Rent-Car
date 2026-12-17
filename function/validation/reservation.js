@@ -7,6 +7,7 @@ function validateForm() {
   var date_reception = form["date_reception"] ? form["date_reception"].value : "";
   var Nom = (form["nom"] && form["nom"].value) ? form["nom"].value.trim() : "";
   var Prenom = (form["prenom"] && form["prenom"].value) ? form["prenom"].value.trim() : "";
+  var Tel = (form["tel"] && form["tel"].value) ? form["tel"].value.trim() : "";
 
   function showWarn(msg) {
     try {
@@ -30,8 +31,8 @@ function validateForm() {
       return false;
     }
   } else {
-    if (Nom === "" || Prenom === "" || date_livraison === "" || date_reception === "") {
-      showWarn("Veuillez remplir Nom, Prénom et les dates *");
+    if (Nom === "" || Prenom === "" || Tel === "" || date_livraison === "" || date_reception === "") {
+      showWarn("Veuillez remplir Nom, Prénom, Téléphone et les dates *");
       return false;
     }
   }

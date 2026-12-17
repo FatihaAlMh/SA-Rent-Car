@@ -59,7 +59,7 @@ return [
                 'h1'          => 'Tarifs transparents pour votre agence de location',
                 'lead'        => 'Choisissez le forfait adapté à la taille de votre flotte. Zéro commission sur vos réservations en ligne, support réactif et mise en service en 15 minutes.',
                 'cta_label'   => 'Activer mon agence',
-                'cta_url'     => '/#pay-service',
+                'cta_url'     => '/#contact-society',
                 'sections'    => [
                     ['h2' => 'Tout inclus, sans commission par réservation', 'body' => 'Contrairement aux plateformes intermédiaires qui prélèvent 15 % à 25 % par location, SA Rent Car fonctionne par abonnement fixe mensuel ou annuel.'],
                 ],
@@ -75,7 +75,7 @@ return [
                 'h1'          => 'Transparent Car Rental Software Pricing',
                 'lead'        => 'Pick a plan that matches your fleet size. Zero commission on direct bookings and fast onboarding.',
                 'cta_label'   => 'Activate Your Agency',
-                'cta_url'     => '/#pay-service',
+                'cta_url'     => '/#contact-society',
                 'sections'    => [
                     ['h2' => 'Zero Commission on Direct Bookings', 'body' => 'Keep 100% of your rental revenue with predictable monthly or annual subscription pricing.'],
                 ],
@@ -90,7 +90,7 @@ return [
                 'h1'          => 'باقات وأسعار واضحة لوكالة كراء السيارات',
                 'lead'        => 'اختر الباقة المناسبة لعدد سياراتك بدون أي عمولة على حجوزات الزبناء.',
                 'cta_label'   => 'تفعيل الوكالة الآن',
-                'cta_url'     => '/#pay-service',
+                'cta_url'     => '/#contact-society',
                 'sections'    => [
                     ['h2' => 'بدون عمولة على الحجوزات', 'body' => 'احتفظ بنسبة 100% من أرباحك مع اشتراك ثابت ومزايا متكاملة.'],
                 ],

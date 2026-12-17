@@ -7,11 +7,13 @@ $__chkPbv = @mysqli_query($bdd, "SHOW TABLES LIKE 'public_booking_vouchers'");
 if ($__chkPbv && mysqli_num_rows($__chkPbv) > 0) {
     $__hasPbv = true;
     @mysqli_query($bdd, "ALTER TABLE public_booking_vouchers ADD COLUMN IF NOT EXISTS is_seen TINYINT(1) NOT NULL DEFAULT 0");
+    @mysqli_query($bdd, "ALTER TABLE public_booking_vouchers ADD COLUMN IF NOT EXISTS is_conflict TINYINT(1) NOT NULL DEFAULT 0");
+    @mysqli_query($bdd, "ALTER TABLE public_booking_vouchers ADD COLUMN IF NOT EXISTS conflict_info VARCHAR(255) NULL");
 }
 
 $__pbvSelect = $__hasPbv
-    ? ", pbv.id AS voucher_id, pbv.voucher_code, pbv.days_count, pbv.insurance_pack, pbv.options_json, pbv.payment_mode, pbv.flight_number, pbv.subtotal_amount, pbv.discount_amount, pbv.extras_amount, pbv.total_amount, pbv.is_seen, pbv.created_at AS voucher_created"
-    : ", NULL AS voucher_id, NULL AS voucher_code, NULL AS days_count, NULL AS insurance_pack, NULL AS options_json, NULL AS payment_mode, NULL AS flight_number, NULL AS subtotal_amount, NULL AS discount_amount, NULL AS extras_amount, NULL AS total_amount, 1 AS is_seen, NULL AS voucher_created";
+    ? ", pbv.id AS voucher_id, pbv.voucher_code, pbv.days_count, pbv.insurance_pack, pbv.options_json, pbv.payment_mode, pbv.flight_number, pbv.subtotal_amount, pbv.discount_amount, pbv.extras_amount, pbv.total_amount, pbv.is_seen, pbv.is_conflict, pbv.conflict_info, pbv.created_at AS voucher_created"
+    : ", NULL AS voucher_id, NULL AS voucher_code, NULL AS days_count, NULL AS insurance_pack, NULL AS options_json, NULL AS payment_mode, NULL AS flight_number, NULL AS subtotal_amount, NULL AS discount_amount, NULL AS extras_amount, NULL AS total_amount, 1 AS is_seen, 0 AS is_conflict, NULL AS conflict_info, NULL AS voucher_created";
 $__pbvJoin = $__hasPbv
     ? "LEFT JOIN public_booking_vouchers pbv ON pbv.reservation_id = r.id AND pbv.tenant_id = r.tenant_id"
     : "";
@@ -113,9 +115,15 @@ ORDER BY r.id DESC
 						'created_at'     => (string)$row['voucher_created'],
 						'convert_url'    => $convertUrl,
 						'is_seen'        => (int)$row['is_seen'],
+						'is_conflict'    => (int)($row['is_conflict'] ?? 0),
+						'conflict_info'  => (string)($row['conflict_info'] ?? ''),
 					], JSON_UNESCAPED_UNICODE), ENT_QUOTES, 'UTF-8') : '';
+					$isConflictRow = $isWebRes && ((int)($row['is_conflict'] ?? 0) === 1);
+					$rowBgStyle = $isConflictRow
+						? 'style="background:rgba(220,38,38,0.07);"'
+						: (($isWebRes && (int)$row['is_seen'] === 0) ? 'style="background:rgba(29,78,216,0.06);"' : '');
 					?>
-				         <tr <?php echo ($isWebRes && (int)$row['is_seen'] === 0) ? 'style="background:rgba(29,78,216,0.06);"' : ''; ?>>
+				         <tr <?php echo $rowBgStyle; ?>>
 				 
 					<td style="font-weight: bold;">
 						<?php echo htmlspecialchars($nom_client.' '.$prenom_client, ENT_QUOTES, 'UTF-8'); ?>
@@ -124,6 +132,9 @@ ORDER BY r.id DESC
 								<span class="badge badge-primary" style="font-size:0.68rem;"><i class="fa-solid fa-globe mr-1"></i>Site Web · <?php echo htmlspecialchars((string)$row['voucher_code'], ENT_QUOTES, 'UTF-8'); ?></span>
 								<?php if ((int)$row['is_seen'] === 0): ?>
 									<span class="badge badge-danger" style="font-size:0.65rem;">NOUVEAU</span>
+								<?php endif; ?>
+								<?php if ($isConflictRow): ?>
+									<span class="badge badge-danger" style="font-size:0.66rem;" title="<?php echo htmlspecialchars((string)($row['conflict_info'] ?? ''), ENT_QUOTES, 'UTF-8'); ?>"><i class="fa-solid fa-triangle-exclamation mr-1"></i>Véhicule déjà réservé</span>
 								<?php endif; ?>
 							</div>
 						<?php endif; ?>

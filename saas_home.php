@@ -25,24 +25,14 @@ $totalTenants   = $homeStats['tenants'];
 $totalVehicles  = $homeStats['vehicles'];
 $totalContracts = $homeStats['contracts'];
 
-$homeFaq = [
-    [
-        'q' => "Qu'est-ce que SA Rent Car SaaS ?",
-        'a' => "SA Rent Car SaaS est une plateforme cloud complète dédiée aux agences de location de voitures : ERP interne (flotte, contrats PDF, factures, entretiens, commerciaux), site vitrine de réservation connecté et application mobile iOS/Android avec scan Permis & CIN Marocaine.",
-    ],
-    [
-        'q' => "Les données de mon agence sont-elles privées et séparées ?",
-        'a' => "Oui. Chaque agence (tenant) est strictement isolée par son identifiant unique. De plus, chaque Commercial ne voit que son propre portefeuille clients, et tous les scans de permis/CIN sont protégés par authentification.",
-    ],
-    [
-        'q' => "Puis-je avoir mon site vitrine sur mon propre nom de domaine ?",
-        'a' => "Absolument ! Chaque agence dispose déjà d'un lien vitrine inclus, et peut commander le package Code Source Site Vitrine (option extra) pour l'héberger sur son propre domaine tout en restant connecté en temps réel à sa base SA Rent Car.",
-    ],
-    [
-        'q' => "Comment fonctionne l'activation après paiement ?",
-        'a' => "Une fois votre virement effectué et votre reçu envoyé via le formulaire ci-dessus, le propriétaire SaaS reçoit immédiatement votre demande dans son tableau de bord et active votre espace agence sous 15 minutes.",
-    ],
-];
+$lang = isset($_GET['lang']) && in_array(strtolower((string)$_GET['lang']), ['fr', 'en', 'ar'], true)
+    ? strtolower((string)$_GET['lang'])
+    : 'fr';
+$isRtl = ($lang === 'ar');
+$homeI18n = require __DIR__ . '/content/home_i18n.php';
+$L = $homeI18n[$lang] ?? $homeI18n['fr'];
+$homePath = $lang === 'fr' ? '/' : ('/' . $lang . '/');
+$homeFaq = $L['faq'];
 
 $extraHead = '';
 $gscCode = function_exists('gp_env') ? trim((string)gp_env('GSC_SITE_VERIFICATION', '')) : '';
@@ -56,32 +46,36 @@ if ($ga4Id !== '') {
 }
 
 $homeSeoMeta = [
-    'title'       => 'Logiciel Gestion Location Voiture | SA Rent Car',
-    'description' => 'Logiciel SaaS de gestion de location de voitures : flotte, réservations anti-doublon, contrats PDF e-signés, scan CIN/Permis, site vitrine et app mobile.',
-    'path'        => '/',
-    'lang'        => 'fr',
+    'title'       => $L['seo_title'],
+    'description' => $L['seo_desc'],
+    'path'        => $homePath,
+    'lang'        => $lang,
     'alternates'  => ['fr' => '/', 'en' => '/en/', 'ar' => '/ar/'],
     'jsonld'      => [
         gp_schema_organization($saasCompany),
-        gp_schema_website('fr'),
-        gp_schema_software($plans, 'fr', '/'),
+        gp_schema_website($lang),
+        gp_schema_software($plans, $lang, $homePath),
         gp_schema_faq($homeFaq),
     ],
     'extra'       => $extraHead,
 ];
 ?>
 <!doctype html>
-<html lang="fr">
+<html lang="<?php echo e($lang); ?>" dir="<?php echo $isRtl ? 'rtl' : 'ltr'; ?>">
 <head>
     <meta charset="utf-8">
+    <base href="/">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <?php echo gp_seo_head($homeSeoMeta); ?>
     <link rel="shortcut icon" href="/img/geoparc-logo.svg" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&<?php echo $isRtl ? 'family=Cairo:wght@500;700;800&' : ''; ?>display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/css/bootstrap.min.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <?php if ($isRtl): ?>
+    <style>body{font-family:'Cairo','Plus Jakarta Sans',sans-serif !important;}</style>
+    <?php endif; ?>
     <script>
     (function(){
         if (localStorage.getItem('gp_theme') === 'dark') {
@@ -464,29 +458,30 @@ $homeSeoMeta = [
     <!-- Top Floating Navbar -->
     <div class="cb-nav-outer">
         <nav class="cb-nav" aria-label="Navigation principale">
-            <a href="/" class="cb-brand">
+            <a href="<?php echo e($homePath); ?>" class="cb-brand">
                 <img src="/img/geoparc-logo.svg" alt="SA Rent Car">
                 <span>SA Rent Car</span>
             </a>
             <div class="cb-links">
-                <a href="/logiciel-gestion-flotte/">Modules</a>
-                <a href="/tarifs/">Tarifs</a>
-                <a href="/location-voiture/">Agences</a>
-                <a href="/blog/">Blog</a>
-                <a href="#faq">FAQ</a>
-                <a href="#contact-society">Contact</a>
+                <a href="<?php echo e(gp_lang_path($lang, $lang === 'fr' ? 'logiciel-gestion-flotte' : ($lang === 'en' ? 'fleet-management-software' : 'fleet-management'))); ?>"><?php echo e($L['nav_modules']); ?></a>
+                <a href="<?php echo e(gp_lang_path($lang, $lang === 'fr' ? 'tarifs' : 'pricing')); ?>"><?php echo e($L['nav_pricing']); ?></a>
+                <a href="/location-voiture/"><?php echo e($L['nav_agencies']); ?></a>
+                <a href="/blog/"><?php echo e($L['nav_blog']); ?></a>
+                <a href="<?php echo e($homePath); ?>#faq"><?php echo e($L['nav_faq']); ?></a>
+                <a href="<?php echo e($homePath); ?>#contact-society"><?php echo e($L['nav_contact']); ?></a>
             </div>
             <div class="cb-nav-actions">
-                <span class="d-none d-lg-inline-flex align-items-center" style="gap:6px; font-size:0.78rem; font-weight:700; margin-right:4px;">
-                    <a href="/" style="color:var(--gp-navy);">FR</a>·<a href="/en/" style="color:var(--gp-muted);">EN</a>·<a href="/ar/" style="color:var(--gp-muted);">AR</a>
+                <a href="/recherche/" class="cb-btn-outline" style="padding: 8px 11px;" title="Rechercher" aria-label="Rechercher"><i class="fa-solid fa-magnifying-glass"></i></a>
+                <span class="d-inline-flex align-items-center" style="gap:5px; font-size:0.76rem; font-weight:800; margin-inline-end:4px;">
+                    <a href="/" style="color:<?php echo $lang === 'fr' ? 'var(--gp-navy)' : 'var(--gp-muted)'; ?>; text-decoration:none;">FR</a>·<a href="/en/" style="color:<?php echo $lang === 'en' ? 'var(--gp-navy)' : 'var(--gp-muted)'; ?>; text-decoration:none;">EN</a>·<a href="/ar/" style="color:<?php echo $lang === 'ar' ? 'var(--gp-navy)' : 'var(--gp-muted)'; ?>; text-decoration:none;">AR</a>
                 </span>
-                <button type="button" id="saasThemeToggle" class="cb-btn-outline" style="padding: 8px 12px;" title="Mode clair / sombre">
+                <button type="button" id="saasThemeToggle" class="cb-btn-outline" style="padding: 8px 12px;" title="<?php echo e($L['theme_title']); ?>">
                     <i class="fa-solid fa-moon"></i>
                 </button>
-                <a href="/agences/geoparc/" class="cb-btn-outline d-none d-md-inline-flex">Démo Vitrine</a>
-                <a href="<?php echo $isSaasOwner ? 'saas_dashboard.php' : ($isTenantUser ? 'index.php' : 'login.php'); ?>" rel="nofollow" class="cb-btn-navy">
+                <a href="/agences/geoparc/" class="cb-btn-outline d-none d-md-inline-flex"><?php echo e($L['nav_demo']); ?></a>
+                <a href="<?php echo $isSaasOwner ? '/saas_dashboard.php' : ($isTenantUser ? '/index.php' : '/login.php'); ?>" rel="nofollow" class="cb-btn-navy">
                     <i class="fa-solid fa-right-to-bracket"></i>
-                    <?php echo $isSaasOwner ? 'Owner Console' : ($isTenantUser ? 'Mon ERP' : 'Connexion'); ?>
+                    <?php echo e($isSaasOwner ? $L['nav_owner'] : ($isTenantUser ? $L['nav_erp'] : $L['nav_login'])); ?>
                 </a>
             </div>
         </nav>
@@ -496,23 +491,21 @@ $homeSeoMeta = [
         <!-- 1. CARBO-STYLE CENTERED HERO + 3-DEVICE VISUAL DEMONSTRATION -->
         <section class="cb-hero">
             <div class="cb-hero-box">
-                <h1>Logiciel de gestion pour <span>agence de location</span> de voitures</h1>
-                <p>
-                    <strong>SA Rent Car</strong> vous offre un contrôle opérationnel complet : ERP multi-agences, gestion de flotte, réservations anti-doublon, contrats PDF avec signature électronique, site vitrine de réservation et application mobile iOS/Android avec scan Permis &amp; CIN.
-                </p>
+                <h1><?php echo $L['hero_h1']; ?></h1>
+                <p><?php echo $L['hero_p']; ?></p>
 
                 <div class="cb-hero-pills">
-                    <a href="/site-reservation-location-voiture/" class="cb-hero-pill" style="text-decoration:none;color:inherit;">Site Vitrine &amp; Réservation</a>
-                    <a href="/application-mobile-location-voiture/" class="cb-hero-pill" style="text-decoration:none;color:inherit;">App Mobile iOS &amp; Android</a>
-                    <a href="/logiciel-gestion-flotte/" class="cb-hero-pill" style="text-decoration:none;color:inherit;">ERP Multi-Agences</a>
-                    <a href="/contrat-location-voiture-pdf-signature/" class="cb-hero-pill" style="text-decoration:none;color:inherit;">Contrats PDF &amp; E-Signature</a>
-                    <a href="/inspection-degats-ia/" class="cb-hero-pill" style="text-decoration:none;color:inherit;">Inspection Dégâts IA</a>
+                    <a href="<?php echo $lang === 'en' ? '/en/car-rental-booking-website/' : '/site-reservation-location-voiture/'; ?>" class="cb-hero-pill" style="text-decoration:none;color:inherit;"><?php echo e($L['pill_1']); ?></a>
+                    <a href="<?php echo $lang === 'en' ? '/en/car-rental-mobile-app/' : '/application-mobile-location-voiture/'; ?>" class="cb-hero-pill" style="text-decoration:none;color:inherit;"><?php echo e($L['pill_2']); ?></a>
+                    <a href="<?php echo e(gp_lang_path($lang, $lang === 'fr' ? 'logiciel-gestion-flotte' : ($lang === 'en' ? 'fleet-management-software' : 'fleet-management'))); ?>" class="cb-hero-pill" style="text-decoration:none;color:inherit;"><?php echo e($L['pill_3']); ?></a>
+                    <a href="<?php echo $lang === 'en' ? '/en/digital-car-rental-contracts/' : '/contrat-location-voiture-pdf-signature/'; ?>" class="cb-hero-pill" style="text-decoration:none;color:inherit;"><?php echo e($L['pill_4']); ?></a>
+                    <a href="<?php echo $lang === 'en' ? '/en/ai-vehicle-damage-inspection/' : '/inspection-degats-ia/'; ?>" class="cb-hero-pill" style="text-decoration:none;color:inherit;"><?php echo e($L['pill_5']); ?></a>
                 </div>
 
                 <div class="d-flex flex-wrap justify-content-center align-items-center" style="gap: 12px;">
-                    <a href="#pay-service" class="cb-btn-navy" style="padding: 12px 26px;"><i class="fa-solid fa-bolt"></i> Activer mon agence</a>
-                    <a href="/tarifs/" class="cb-btn-outline" style="padding: 11px 22px;"><i class="fa-solid fa-tags" style="color:var(--gp-navy);"></i> Voir les Tarifs</a>
-                    <a href="/agences/geoparc/" class="cb-btn-outline" style="padding: 11px 22px;"><i class="fa-solid fa-globe"></i> Voir la Démo Live</a>
+                    <a href="<?php echo e($homePath); ?>#contact-society" class="cb-btn-navy" style="padding: 12px 26px;"><i class="fa-solid fa-bolt"></i> <?php echo e($L['cta_activate']); ?></a>
+                    <a href="<?php echo e(gp_lang_path($lang, $lang === 'fr' ? 'tarifs' : 'pricing')); ?>" class="cb-btn-outline" style="padding: 11px 22px;"><i class="fa-solid fa-tags" style="color:var(--gp-navy);"></i> <?php echo e($L['cta_pricing']); ?></a>
+                    <a href="/agences/geoparc/" class="cb-btn-outline" style="padding: 11px 22px;"><i class="fa-solid fa-globe"></i> <?php echo e($L['cta_demo']); ?></a>
                 </div>
 
                 <!-- 3-Device Visual Mockup Stage (Left iPhone + Center ERP Dashboard + Right iPhone) -->
@@ -522,28 +515,28 @@ $homeSeoMeta = [
                         <div class="cb-phone-notch"></div>
                         <div style="font-weight:900; font-size:0.82rem; color:#0b2a52; text-align:center; margin-bottom:8px;">SA RENT CAR</div>
                         <div style="background:#f2f5fa; border-radius:10px; padding:8px; font-size:0.68rem; color:#475569; margin-bottom:6px;">
-                            <div style="font-weight:700; color:#0b2a52;">Agence : Tétouan</div>
-                            <div>Catégorie : SUV / Berline</div>
+                            <div style="font-weight:700; color:#0b2a52;"><?php echo e($L['mock_agency']); ?></div>
+                            <div><?php echo e($L['mock_cat']); ?></div>
                         </div>
-                        <div style="background:#0b2a52; color:#fff; text-align:center; border-radius:8px; padding:6px; font-size:0.7rem; font-weight:700; margin-bottom:8px;">Trouver un véhicule</div>
-                        <img src="img/hero-car-topdown.png" alt="Mobile Fleet" style="width:100%; height:64px; object-fit:contain;">
+                        <div style="background:#0b2a52; color:#fff; text-align:center; border-radius:8px; padding:6px; font-size:0.7rem; font-weight:700; margin-bottom:8px;"><?php echo e($L['mock_find']); ?></div>
+                        <img src="/img/hero-car-topdown.png" alt="Mobile Fleet" style="width:100%; height:64px; object-fit:contain;">
                     </div>
 
                     <!-- Center Desktop: SA Rent Car ERP Dashboard -->
                     <div class="cb-desk-frame">
                         <div class="d-flex justify-content-between align-items-center mb-3">
                             <div class="d-flex align-items-center" style="gap:8px;">
-                                <img src="img/geoparc-logo.svg" alt="" style="width:24px;height:24px;">
-                                <strong style="font-size:0.9rem; color:#0b2a52;">SA Rent Car · Tableau de Bord ERP</strong>
+                                <img src="/img/geoparc-logo.svg" alt="" style="width:24px;height:24px;">
+                                <strong style="font-size:0.9rem; color:#0b2a52;"><?php echo e($L['mock_erp_title']); ?></strong>
                             </div>
-                            <span style="font-size:0.7rem; font-weight:700; background:#dcfce7; color:#166534; padding:3px 10px; border-radius:999px;">● SYNCHRONISÉ</span>
+                            <span style="font-size:0.7rem; font-weight:700; background:#dcfce7; color:#166534; padding:3px 10px; border-radius:999px;"><?php echo e($L['mock_synced']); ?></span>
                         </div>
                         <div class="row mb-3" style="row-gap:8px;">
-                            <div class="col-4"><div class="p-2 rounded" style="background:#f2f5fa;"><div style="font-size:0.66rem; color:#64748b;">Agences SaaS</div><strong style="font-size:1.05rem; color:#0b2a52;"><?php echo $totalTenants; ?>+</strong></div></div>
-                            <div class="col-4"><div class="p-2 rounded" style="background:#f2f5fa;"><div style="font-size:0.66rem; color:#64748b;">Véhicules Parc</div><strong style="font-size:1.05rem; color:#0b2a52;"><?php echo $totalVehicles; ?>+</strong></div></div>
-                            <div class="col-4"><div class="p-2 rounded" style="background:#f2f5fa;"><div style="font-size:0.66rem; color:#64748b;">Contrats PDF</div><strong style="font-size:1.05rem; color:#0b2a52;"><?php echo $totalContracts; ?>+</strong></div></div>
+                            <div class="col-4"><div class="p-2 rounded" style="background:#f2f5fa;"><div style="font-size:0.66rem; color:#64748b;"><?php echo e($L['mock_tenants']); ?></div><strong style="font-size:1.05rem; color:#0b2a52;"><?php echo $totalTenants; ?>+</strong></div></div>
+                            <div class="col-4"><div class="p-2 rounded" style="background:#f2f5fa;"><div style="font-size:0.66rem; color:#64748b;"><?php echo e($L['mock_vehicles']); ?></div><strong style="font-size:1.05rem; color:#0b2a52;"><?php echo $totalVehicles; ?>+</strong></div></div>
+                            <div class="col-4"><div class="p-2 rounded" style="background:#f2f5fa;"><div style="font-size:0.66rem; color:#64748b;"><?php echo e($L['mock_contracts']); ?></div><strong style="font-size:1.05rem; color:#0b2a52;"><?php echo $totalContracts; ?>+</strong></div></div>
                         </div>
-                        <div style="font-size:0.72rem; font-weight:800; color:#0b2a52; margin-bottom:4px;">Activité Réservations &amp; Revenus (MAD)</div>
+                        <div style="font-size:0.72rem; font-weight:800; color:#0b2a52; margin-bottom:4px;"><?php echo e($L['mock_chart']); ?></div>
                         <div class="cb-mini-bars">
                             <span style="height:68%;"></span><span style="height:52%;"></span><span style="height:82%;"></span>
                             <span style="height:64%;"></span><span style="height:94%;"></span><span style="height:76%;"></span>
@@ -552,16 +545,16 @@ $homeSeoMeta = [
                         </div>
                     </div>
 
-                    <!-- Right iPhone: Scan CIN Marocaine -> Auto Contrat -->
+                    <!-- Right iPhone: Scan CIN -> Auto Contrat -->
                     <div class="cb-phone-frame cb-phone-right">
                         <div class="cb-phone-notch"></div>
-                        <div style="font-weight:900; font-size:0.78rem; color:#0b2a52; text-align:center; margin-bottom:8px;">Scan CIN → Contrat</div>
+                        <div style="font-weight:900; font-size:0.78rem; color:#0b2a52; text-align:center; margin-bottom:8px;"><?php echo e($L['mock_scan_title']); ?></div>
                         <div style="background:#f2f5fa; border:1px dashed #164682; border-radius:10px; padding:8px; font-size:0.65rem; color:#0b2a52; margin-bottom:6px;">
-                            <strong>IDMAR···X436763</strong><br>
-                            Nom : ALAOUI<br>
-                            CIN &amp; Adresse : Auto ✓
+                            <strong>CIN ··· <span style="filter:blur(3px); user-select:none;">XX000000</span></strong><br>
+                            <?php echo e($L['mock_scan_name']); ?><br>
+                            <?php echo e($L['mock_scan_auto']); ?>
                         </div>
-                        <div style="background:#0b2a52; color:#fff; text-align:center; border-radius:8px; padding:6px; font-size:0.68rem; font-weight:700;">Créer Contrat PDF</div>
+                        <div style="background:#0b2a52; color:#fff; text-align:center; border-radius:8px; padding:6px; font-size:0.68rem; font-weight:700;"><?php echo e($L['mock_scan_btn']); ?></div>
                     </div>
                 </div>
             </div>
@@ -570,8 +563,8 @@ $homeSeoMeta = [
         <!-- 2. VISUAL FEATURE DEMONSTRATION GALLERY (Web + Mobile Mockups on Every Card!) -->
         <section class="cb-sec" id="modules">
             <div class="cb-sec-head">
-                <h2>Démonstration Visuelle des Modules Clés</h2>
-                <p>Chaque fonctionnalité est synchronisée entre votre Site Vitrine, votre ERP Web et votre Application Mobile iOS/Android.</p>
+                <h2><?php echo e($L['sec_mod_h2']); ?></h2>
+                <p><?php echo e($L['sec_mod_p']); ?></p>
             </div>
 
             <div class="cb-grid-4">
@@ -590,8 +583,8 @@ $homeSeoMeta = [
                         </div>
                     </div>
                     <div class="cb-demo-body">
-                        <h3>Site Vitrine &amp; Filtres</h3>
-                        <p>Vos clients filtrent par agence, catégorie, carburant et dates en temps réel sur un showroom 3D moderne.</p>
+                        <h3><?php echo e($L['mod1_h3']); ?></h3>
+                        <p><?php echo e($L['mod1_p']); ?></p>
                     </div>
                 </div>
 
@@ -604,7 +597,7 @@ $homeSeoMeta = [
                                 <div style="background:#f2f5fa; height:22px; border-radius:5px; font-size:0.55rem; padding:4px; color:#0b2a52;">Départ ✓</div>
                                 <div style="background:#f2f5fa; height:22px; border-radius:5px; font-size:0.55rem; padding:4px; color:#0b2a52;">Retour ✓</div>
                             </div>
-                            <div style="background:#fee2e2; color:#b91c1c; font-size:0.54rem; font-weight:700; padding:3px 6px; border-radius:4px;">Dates réservées : Hors service</div>
+                            <div style="background:#dcfce7; color:#166534; font-size:0.54rem; font-weight:700; padding:3px 6px; border-radius:4px;">Confirmation immédiate · 24/7</div>
                         </div>
                         <div class="cb-mini-mob">
                             <div style="height:6px; width:24px; background:#0f172a; border-radius:99px; margin:0 auto 6px;"></div>
@@ -614,8 +607,8 @@ $homeSeoMeta = [
                         </div>
                     </div>
                     <div class="cb-demo-body">
-                        <h3>Réservation &amp; Anti-Doublon</h3>
-                        <p>Notification immédiate à l'agence et blocage automatique des dates déjà réservées sur chaque véhicule.</p>
+                        <h3><?php echo e($L['mod2_h3']); ?></h3>
+                        <p><?php echo e($L['mod2_p']); ?></p>
                     </div>
                 </div>
 
@@ -625,7 +618,7 @@ $homeSeoMeta = [
                         <div class="cb-mini-web">
                             <div style="font-size:0.62rem; font-weight:800; color:#0b2a52; margin-bottom:6px;">Contrat Auto CNIE</div>
                             <div style="background:#f2f5fa; border:1px dashed #0b2a52; border-radius:6px; padding:6px; font-size:0.54rem; color:#0b2a52;">
-                                <strong>IDMAR···X436763</strong><br>Client + Contrat générés
+                                <strong>CIN ··· <span style="filter:blur(3px); user-select:none;">XX000000</span></strong><br>Client + Contrat générés
                             </div>
                         </div>
                         <div class="cb-mini-mob">
@@ -636,8 +629,8 @@ $homeSeoMeta = [
                         </div>
                     </div>
                     <div class="cb-demo-body">
-                        <h3>Scan CIN → Contrat Auto</h3>
-                        <p>Scannez le verso de la Carte Nationale Marocaine (MRZ) sur mobile : le contrat se crée automatiquement.</p>
+                        <h3><?php echo e($L['mod3_h3']); ?></h3>
+                        <p><?php echo e($L['mod3_p']); ?></p>
                     </div>
                 </div>
 
@@ -659,8 +652,8 @@ $homeSeoMeta = [
                         </div>
                     </div>
                     <div class="cb-demo-body">
-                        <h3>Scan &amp; Export Permis</h3>
-                        <p>Capture caméra ou import du permis avec lecture OCR et archivage privé téléchargeable en ZIP.</p>
+                        <h3><?php echo e($L['mod4_h3']); ?></h3>
+                        <p><?php echo e($L['mod4_p']); ?></p>
                     </div>
                 </div>
 
@@ -680,8 +673,8 @@ $homeSeoMeta = [
                         </div>
                     </div>
                     <div class="cb-demo-body">
-                        <h3>Rôle Commercial &amp; Leads</h3>
-                        <p>Portefeuille clients strictement isolé par commercial + prise en charge instantanée des nouveaux inscrits web.</p>
+                        <h3><?php echo e($L['mod5_h3']); ?></h3>
+                        <p><?php echo e($L['mod5_p']); ?></p>
                     </div>
                 </div>
 
@@ -701,8 +694,8 @@ $homeSeoMeta = [
                         </div>
                     </div>
                     <div class="cb-demo-body">
-                        <h3>Contrats PDF &amp; E-Signature</h3>
-                        <p>Envoyez un lien de signature à distance au client et imprimez contrats, devis, factures et CGL personnalisés.</p>
+                        <h3><?php echo e($L['mod6_h3']); ?></h3>
+                        <p><?php echo e($L['mod6_p']); ?></p>
                     </div>
                 </div>
 
@@ -721,8 +714,8 @@ $homeSeoMeta = [
                         </div>
                     </div>
                     <div class="cb-demo-body">
-                        <h3>Flotte &amp; Maintenance</h3>
-                        <p>Suivi kilométrique, vidanges, chaîne de distribution, visites techniques, assurances et sinistres.</p>
+                        <h3><?php echo e($L['mod7_h3']); ?></h3>
+                        <p><?php echo e($L['mod7_p']); ?></p>
                     </div>
                 </div>
 
@@ -745,32 +738,34 @@ $homeSeoMeta = [
                         </div>
                     </div>
                     <div class="cb-demo-body">
-                        <h3>Rentabilité &amp; Encaissements</h3>
-                        <p>Visualisez revenus, dépenses et bénéfice net par voiture avec graphiques dédiés à chaque rôle.</p>
+                        <h3><?php echo e($L['mod8_h3']); ?></h3>
+                        <p><?php echo e($L['mod8_p']); ?></p>
                     </div>
                 </div>
             </div>
         </section>
 
+        <?php include __DIR__ . '/content/home_rich_sections.php'; ?>
+
         <!-- 3. CIRCULAR HUB-AND-SPOKE ORBIT ("À qui s'adresse SA Rent Car ?", CarBo Style) -->
         <section class="cb-sec" id="pour-qui" style="padding-top: 10px;">
             <div class="cb-sec-head">
-                <h2>À qui s'adresse SA Rent Car ?</h2>
-                <p>Une plateforme modulaire conçue pour tous les acteurs de la location automobile.</p>
+                <h2><?php echo e($L['sec_who_h2']); ?></h2>
+                <p><?php echo e($L['sec_who_p']); ?></p>
             </div>
             <div class="cb-orbit-wrap">
                 <div class="cb-orbit-ring"></div>
                 <div class="cb-orbit-ring-2"></div>
                 <div class="cb-orbit-center">
-                    <img src="img/geoparc-logo.svg" alt="SA Rent Car" style="width:36px;height:36px;margin-bottom:4px;background:#fff;border-radius:10px;padding:3px;">
+                    <img src="/img/geoparc-logo.svg" alt="SA Rent Car" style="width:36px;height:36px;margin-bottom:4px;background:#fff;border-radius:10px;padding:3px;">
                     <span>SA Rent Car</span>
                 </div>
-                <div class="cb-orbit-node cb-on-1"><div class="cb-orbit-ic"><i class="fa-solid fa-car-side"></i></div><strong>Agences de Location Locales</strong></div>
-                <div class="cb-orbit-node cb-on-2"><div class="cb-orbit-ic"><i class="fa-solid fa-building-user"></i></div><strong>Réseaux Multi-Agences</strong></div>
-                <div class="cb-orbit-node cb-on-3"><div class="cb-orbit-ic"><i class="fa-solid fa-briefcase"></i></div><strong>Gestion Flotte Entreprise</strong></div>
-                <div class="cb-orbit-node cb-on-4"><div class="cb-orbit-ic"><i class="fa-solid fa-suitcase-rolling"></i></div><strong>Agences de Voyage &amp; Tourisme</strong></div>
-                <div class="cb-orbit-node cb-on-5"><div class="cb-orbit-ic"><i class="fa-solid fa-plane-arrival"></i></div><strong>Transferts Aéroport &amp; Hôtel</strong></div>
-                <div class="cb-orbit-node cb-on-6"><div class="cb-orbit-ic"><i class="fa-solid fa-gem"></i></div><strong>Location Prestige &amp; VIP</strong></div>
+                <div class="cb-orbit-node cb-on-1"><div class="cb-orbit-ic"><i class="fa-solid fa-car-side"></i></div><strong><?php echo e($L['who_1']); ?></strong></div>
+                <div class="cb-orbit-node cb-on-2"><div class="cb-orbit-ic"><i class="fa-solid fa-building-user"></i></div><strong><?php echo e($L['who_2']); ?></strong></div>
+                <div class="cb-orbit-node cb-on-3"><div class="cb-orbit-ic"><i class="fa-solid fa-briefcase"></i></div><strong><?php echo e($L['who_3']); ?></strong></div>
+                <div class="cb-orbit-node cb-on-4"><div class="cb-orbit-ic"><i class="fa-solid fa-suitcase-rolling"></i></div><strong><?php echo e($L['who_4']); ?></strong></div>
+                <div class="cb-orbit-node cb-on-5"><div class="cb-orbit-ic"><i class="fa-solid fa-plane-arrival"></i></div><strong><?php echo e($L['who_5']); ?></strong></div>
+                <div class="cb-orbit-node cb-on-6"><div class="cb-orbit-ic"><i class="fa-solid fa-gem"></i></div><strong><?php echo e($L['who_6']); ?></strong></div>
             </div>
         </section>
 
@@ -778,11 +773,11 @@ $homeSeoMeta = [
         <section class="cb-sec" style="padding-top: 10px;">
             <div class="cb-banner">
                 <div>
-                    <h2>Développer un ERP + Site Vitrine + App Mobile sur mesure coûte +150 000 MAD.</h2>
-                    <p>Lancez votre plateforme SA Rent Car complète dès aujourd'hui avec un abonnement clair, sans commission sur vos locations et avec support inclus.</p>
+                    <h2><?php echo e($L['banner_h2']); ?></h2>
+                    <p><?php echo e($L['banner_p']); ?></p>
                 </div>
-                <a href="#pay-service" class="cb-btn-outline" style="background:#ffffff; color:#0b2a52 !important; border-color:#ffffff; padding: 13px 24px;">
-                    <i class="fa-solid fa-bolt"></i> Activer Maintenant
+                <a href="<?php echo e($homePath); ?>#contact-society" class="cb-btn-outline" style="background:#ffffff; color:#0b2a52 !important; border-color:#ffffff; padding: 13px 24px;">
+                    <i class="fa-solid fa-bolt"></i> <?php echo e($L['banner_cta']); ?>
                 </a>
             </div>
         </section>
@@ -790,23 +785,23 @@ $homeSeoMeta = [
         <!-- 5. 3 EASY STEPS + SECURITY -->
         <section class="cb-sec" style="padding-top: 10px;">
             <div class="cb-sec-head">
-                <h2>3 Étapes Simples pour Lancer Votre Agence</h2>
+                <h2><?php echo e($L['steps_h2']); ?></h2>
             </div>
             <div class="cb-grid-3 mb-5">
                 <div class="cb-card">
                     <div class="cb-ic" style="font-weight:900;">01</div>
-                    <h3>Choisissez &amp; Réglez votre Plan</h3>
-                    <p>Sélectionnez la formule adaptée à votre flotte et envoyez votre justificatif de paiement ci-dessous.</p>
+                    <h3><?php echo e($L['step1_h3']); ?></h3>
+                    <p><?php echo e($L['step1_p']); ?></p>
                 </div>
                 <div class="cb-card">
                     <div class="cb-ic" style="font-weight:900;">02</div>
-                    <h3>Personnalisez votre Espace</h3>
-                    <p>Ajoutez votre logo, vos agences sur la carte, vos véhicules, vos CGL et vos comptes commerciaux.</p>
+                    <h3><?php echo e($L['step2_h3']); ?></h3>
+                    <p><?php echo e($L['step2_p']); ?></p>
                 </div>
                 <div class="cb-card">
                     <div class="cb-ic" style="font-weight:900;">03</div>
-                    <h3>Encaissez &amp; Développez</h3>
-                    <p>Recevez vos réservations web 24/7, scannez les CIN/Permis sur mobile et signez vos contrats en ligne.</p>
+                    <h3><?php echo e($L['step3_h3']); ?></h3>
+                    <p><?php echo e($L['step3_p']); ?></p>
                 </div>
             </div>
         </section>
@@ -814,11 +809,11 @@ $homeSeoMeta = [
         <!-- 6. LIVE PRICING PLANS -->
         <section class="cb-sec" id="tarifs" style="padding-top: 0;">
             <div class="cb-sec-head">
-                <h2>Des Abonnements Transparents</h2>
-                <p>Aucune commission sur vos locations. Évoluez librement selon la taille de votre parc.</p>
+                <h2><?php echo e($L['pricing_h2']); ?></h2>
+                <p><?php echo e($L['pricing_p']); ?></p>
                 <div class="cb-bill-toggle">
-                    <button type="button" class="cb-bill-btn active" id="billMonthly">Mensuel</button>
-                    <button type="button" class="cb-bill-btn" id="billYearly">Annuel (-17%)</button>
+                    <button type="button" class="cb-bill-btn active" id="billMonthly"><?php echo e($L['bill_m']); ?></button>
+                    <button type="button" class="cb-bill-btn" id="billYearly"><?php echo e($L['bill_y']); ?></button>
                 </div>
             </div>
             <div class="cb-grid-3">
@@ -827,14 +822,14 @@ $homeSeoMeta = [
                     $feats = array_filter(array_map('trim', explode("\n", (string)$p['features'])));
                 ?>
                 <div class="cb-plan <?php echo $isPro ? 'popular' : ''; ?>">
-                    <?php if ($isPro): ?><span class="cb-plan-tag">Populaire</span><?php endif; ?>
+                    <?php if ($isPro): ?><span class="cb-plan-tag"><?php echo e($L['popular']); ?></span><?php endif; ?>
                     <div>
                         <h3 style="font-size:1.2rem; font-weight:800; margin:0 0 6px;"><?php echo e($p['name']); ?></h3>
                         <p class="text-muted mb-3" style="font-size:0.84rem;"><?php echo e($p['description']); ?></p>
                         <div style="font-size:2rem; font-weight:800;" class="js-plan-price"
                              data-m="<?php echo number_format((float)$p['price_monthly'], 0, ',', ' '); ?>"
                              data-y="<?php echo number_format((float)$p['price_yearly'], 0, ',', ' '); ?>">
-                            <?php echo number_format((float)$p['price_monthly'], 0, ',', ' '); ?> <small style="font-size:0.82rem; color:var(--gp-muted);">MAD / mois</small>
+                            <?php echo number_format((float)$p['price_monthly'], 0, ',', ' '); ?> <small style="font-size:0.82rem; color:var(--gp-muted);"><?php echo e($L['per_month']); ?></small>
                         </div>
                         <ul>
                             <?php foreach ($feats as $f): ?>
@@ -842,115 +837,34 @@ $homeSeoMeta = [
                             <?php endforeach; ?>
                         </ul>
                     </div>
-                    <a href="#pay-service" onclick="gpSelectPlanForPay(<?php echo (int)$p['id']; ?>)" class="<?php echo $isPro ? 'cb-btn-navy' : 'cb-btn-outline'; ?> justify-content-center w-100">
-                        Souscrire &amp; Payer <?php echo e($p['name']); ?>
+                    <a href="<?php echo e($homePath); ?>#contact-society" class="<?php echo $isPro ? 'cb-btn-navy' : 'cb-btn-outline'; ?> justify-content-center w-100">
+                        <?php echo e($L['choose_plan'] . ' ' . $p['name']); ?>
                     </a>
                 </div>
                 <?php endforeach; ?>
             </div>
         </section>
 
-        <!-- 7. PAY SERVICE & ACTIVATE (LIVE CONNECTED TO OWNER DASHBOARD) -->
-        <section class="cb-sec" id="pay-service" style="padding-top: 10px;">
-            <div class="cb-sec-head">
-                <h2>Payer &amp; Activer Votre Service SaaS</h2>
-                <p>Effectuez votre règlement et joignez votre justificatif — transmis instantanément au tableau de bord du propriétaire SaaS.</p>
-            </div>
-            <div class="row" style="row-gap: 20px;">
-                <div class="col-lg-5">
-                    <div class="cb-card h-100">
-                        <div class="d-flex align-items-center mb-3" style="gap: 10px;">
-                            <div class="cb-ic mb-0"><i class="fa-solid fa-building-columns"></i></div>
-                            <div>
-                                <h3 style="margin:0;">Coordonnées Bancaires</h3>
-                                <small class="text-muted"><?php echo e($saasCompany['company_name']); ?> (<?php echo e($saasCompany['legal_form']); ?>)</small>
-                            </div>
-                        </div>
-                        <div class="p-3 rounded mb-3" style="background: var(--gp-mist); border: 1px solid var(--gp-border); font-size: 0.84rem;">
-                            <div class="mb-2"><strong>Banque :</strong> <?php echo e($saasCompany['bank_name']); ?></div>
-                            <div class="mb-2"><strong>RIB :</strong> <code style="color:var(--gp-navy); font-weight:800;"><?php echo e($saasCompany['rib']); ?></code></div>
-                            <div><strong>IBAN / SWIFT :</strong> <span class="text-muted"><?php echo e($saasCompany['iban_swift']); ?></span></div>
-                        </div>
-                        <p style="font-size: 0.84rem; color: var(--gp-muted); line-height: 1.6;"><?php echo e($saasCompany['payment_note']); ?></p>
-                    </div>
-                </div>
-                <div class="col-lg-7">
-                    <div class="cb-card h-100">
-                        <h3 class="mb-3"><i class="fa-solid fa-receipt mr-2" style="color:var(--gp-navy);"></i>Transmettre votre commande &amp; reçu</h3>
-                        <form id="saasPayForm" enctype="multipart/form-data" onsubmit="return gpSubmitSaasPay(event)">
-                            <input type="hidden" name="action" value="submit_payment">
-                            <input type="hidden" name="_csrf" value="<?php echo e(gp_csrf_token()); ?>">
-                            <div class="row">
-                                <div class="col-md-6 mb-2"><label style="font-size:0.76rem; font-weight:700;">Nom de votre agence *</label><input required name="agency_name" class="form-control" placeholder="Ex: Atlas Prestige Cars"></div>
-                                <div class="col-md-6 mb-2"><label style="font-size:0.76rem; font-weight:700;">Votre nom complet *</label><input required name="contact_name" class="form-control" placeholder="Ex: Karim Bennani"></div>
-                                <div class="col-md-6 mb-2"><label style="font-size:0.76rem; font-weight:700;">Téléphone / WhatsApp *</label><input required name="phone" class="form-control" placeholder="+212 6 XX XX XX XX"></div>
-                                <div class="col-md-6 mb-2"><label style="font-size:0.76rem; font-weight:700;">Email professionnel *</label><input required type="email" name="email" class="form-control" placeholder="contact@votreagence.ma"></div>
-                                <div class="col-md-4 mb-2">
-                                    <label style="font-size:0.76rem; font-weight:700;">Plan choisi *</label>
-                                    <select name="plan_id" id="saasPayPlanId" class="form-control">
-                                        <?php foreach ($plans as $p): ?>
-                                            <option value="<?php echo (int)$p['id']; ?>"><?php echo e($p['name']); ?> (<?php echo number_format((float)$p['price_monthly'], 0, ',', ' '); ?> MAD/m)</option>
-                                        <?php endforeach; ?>
-                                    </select>
-                                </div>
-                                <div class="col-md-4 mb-2">
-                                    <label style="font-size:0.76rem; font-weight:700;">Cycle</label>
-                                    <select name="billing_cycle" class="form-control">
-                                        <option value="monthly">Mensuel</option>
-                                        <option value="yearly">Annuel (-17%)</option>
-                                    </select>
-                                </div>
-                                <div class="col-md-4 mb-2">
-                                    <label style="font-size:0.76rem; font-weight:700;">Mode de paiement</label>
-                                    <select name="payment_method" class="form-control">
-                                        <option value="Virement Bancaire">Virement Bancaire</option>
-                                        <option value="Wafacash / CashPlus">Wafacash / CashPlus</option>
-                                        <option value="CMI / Carte">CMI / Carte Bancaire</option>
-                                        <option value="Chèque / Espèce">Chèque / Espèce</option>
-                                    </select>
-                                </div>
-                                <div class="col-md-6 mb-2"><label style="font-size:0.76rem; font-weight:700;">Ville</label><input name="city" class="form-control" placeholder="Tétouan, Tanger, Casablanca..."></div>
-                                <div class="col-md-6 mb-2"><label style="font-size:0.76rem; font-weight:700;">Reçu de paiement (JPG, PNG, PDF)</label><input type="file" name="receipt" accept="image/*,application/pdf" class="form-control"></div>
-                                <div class="col-12 mb-3"><label style="font-size:0.76rem; font-weight:700;">Note (optionnel)</label><input name="message" class="form-control" placeholder="Nombre de véhicules, domaine souhaité..."></div>
-                            </div>
-                            <div id="saasPayMsg" class="mb-2" style="display:none; font-size:0.84rem; padding:10px 14px; border-radius:10px;"></div>
-                            <button type="submit" class="cb-btn-navy w-100 justify-content-center"><i class="fa-solid fa-paper-plane"></i> Envoyer au Propriétaire SaaS</button>
-                        </form>
-                    </div>
-                </div>
-            </div>
-        </section>
-
         <!-- 8. FAQ ACCORDION (CarBo Signature) -->
         <section class="cb-sec" id="faq" style="padding-top: 10px;">
             <div class="cb-sec-head">
-                <h2>Questions Fréquentes</h2>
+                <h2><?php echo e($L['faq_h2']); ?></h2>
             </div>
             <div style="max-width: 820px; margin: 0 auto;">
-                <div class="cb-faq-item open">
-                    <button type="button" class="cb-faq-q" onclick="this.parentElement.classList.toggle('open')">Qu'est-ce que SA Rent Car SaaS ? <i class="fa-solid fa-chevron-down"></i></button>
-                    <div class="cb-faq-a">SA Rent Car SaaS est une plateforme cloud complète dédiée aux agences de location de voitures : ERP interne (flotte, contrats PDF, factures, entretiens, commerciaux), site vitrine de réservation connecté et application mobile iOS/Android avec scan Permis &amp; CIN Marocaine.</div>
+                <?php foreach ($homeFaq as $fi => $fq): ?>
+                <div class="cb-faq-item <?php echo $fi === 0 ? 'open' : ''; ?>">
+                    <button type="button" class="cb-faq-q" onclick="this.parentElement.classList.toggle('open')"><?php echo e($fq['q']); ?> <i class="fa-solid fa-chevron-down"></i></button>
+                    <div class="cb-faq-a"><?php echo e($fq['a']); ?></div>
                 </div>
-                <div class="cb-faq-item">
-                    <button type="button" class="cb-faq-q" onclick="this.parentElement.classList.toggle('open')">Les données de mon agence sont-elles privées et séparées ? <i class="fa-solid fa-chevron-down"></i></button>
-                    <div class="cb-faq-a">Oui. Chaque agence (tenant) est strictement isolée par son identifiant unique. De plus, chaque Commercial ne voit que son propre portefeuille clients, et tous les scans de permis/CIN sont protégés par authentification.</div>
-                </div>
-                <div class="cb-faq-item">
-                    <button type="button" class="cb-faq-q" onclick="this.parentElement.classList.toggle('open')">Puis-je avoir mon site vitrine sur mon propre nom de domaine ? <i class="fa-solid fa-chevron-down"></i></button>
-                    <div class="cb-faq-a">Absolument ! Chaque agence dispose déjà d'un lien vitrine inclus, et peut commander le package Code Source Site Vitrine (option extra) pour l'héberger sur son propre domaine tout en restant connecté en temps réel à sa base SA Rent Car.</div>
-                </div>
-                <div class="cb-faq-item">
-                    <button type="button" class="cb-faq-q" onclick="this.parentElement.classList.toggle('open')">Comment fonctionne l'activation après paiement ? <i class="fa-solid fa-chevron-down"></i></button>
-                    <div class="cb-faq-a">Une fois votre virement effectué et votre reçu envoyé via le formulaire ci-dessus, le propriétaire SaaS reçoit immédiatement votre demande dans son tableau de bord et active votre espace agence sous 15 minutes.</div>
-                </div>
+                <?php endforeach; ?>
             </div>
         </section>
 
         <!-- 9. SOCIETY INFO, DIRECT CALL & CALLBACK -->
         <section class="cb-sec" id="contact-society" style="padding-top: 10px;">
             <div class="cb-sec-head">
-                <h2>Notre Société, Appels &amp; Support Direct</h2>
-                <p>Appelez-nous directement, écrivez-nous sur WhatsApp ou demandez un rappel commercial.</p>
+                <h2><?php echo e($L['contact_h2']); ?></h2>
+                <p><?php echo e($L['contact_p']); ?></p>
             </div>
             <div class="row" style="row-gap: 20px;">
                 <div class="col-lg-6">
@@ -959,12 +873,12 @@ $homeSeoMeta = [
                         <p class="mb-3"><?php echo e($saasCompany['tagline']); ?></p>
                         <div class="d-flex flex-wrap mb-3" style="gap: 8px;">
                             <a href="tel:<?php echo e(preg_replace('/[^0-9+]/', '', $saasCompany['phone'])); ?>" class="cb-btn-navy"><i class="fa-solid fa-phone"></i> <?php echo e($saasCompany['phone']); ?></a>
-                            <a href="https://wa.me/<?php echo e(preg_replace('/[^0-9]/', '', $saasCompany['whatsapp'])); ?>" target="_blank" class="cb-btn-outline"><i class="fa-brands fa-whatsapp text-success"></i> WhatsApp</a>
+                            <a href="https://wa.me/<?php echo e(preg_replace('/[^0-9]/', '', $saasCompany['whatsapp'])); ?>" target="_blank" rel="noopener noreferrer" class="cb-btn-outline"><i class="fa-brands fa-whatsapp text-success"></i> WhatsApp</a>
                             <a href="mailto:<?php echo e($saasCompany['email']); ?>" class="cb-btn-outline"><i class="fa-regular fa-envelope"></i> <?php echo e($saasCompany['email']); ?></a>
                         </div>
                         <div class="p-3 rounded" style="background: var(--gp-mist); border: 1px solid var(--gp-border); font-size: 0.82rem; line-height: 1.75;">
-                            <div><strong>Siège :</strong> <?php echo e($saasCompany['address']); ?></div>
-                            <div><strong>Horaires :</strong> <?php echo e($saasCompany['support_hours']); ?></div>
+                            <div><strong><?php echo e($L['hq_label']); ?></strong> <?php echo e($saasCompany['address']); ?></div>
+                            <div><strong><?php echo e($L['hours_label']); ?></strong> <?php echo e($saasCompany['support_hours']); ?></div>
                             <hr style="margin:8px 0; border-color:var(--gp-border);">
                             <div class="row">
                                 <div class="col-6"><strong>ICE :</strong> <?php echo e($saasCompany['ice']); ?></div>
@@ -977,20 +891,68 @@ $homeSeoMeta = [
                 </div>
                 <div class="col-lg-6">
                     <div class="cb-card h-100">
-                        <h3 class="mb-3"><i class="fa-solid fa-headset mr-2" style="color:var(--gp-navy);"></i>Demander un Rappel Téléphonique</h3>
+                        <h3 class="mb-3"><i class="fa-solid fa-headset mr-2" style="color:var(--gp-navy);"></i><?php echo e($L['cb_title']); ?></h3>
                         <form id="saasCallbackForm" onsubmit="return gpSubmitSaasCallback(event)">
                             <input type="hidden" name="action" value="submit_callback">
                             <input type="hidden" name="_csrf" value="<?php echo e(gp_csrf_token()); ?>">
                             <div class="row">
-                                <div class="col-md-6 mb-2"><label style="font-size:0.76rem; font-weight:700;">Votre nom *</label><input required name="contact_name" class="form-control" placeholder="Nom & Prénom"></div>
-                                <div class="col-md-6 mb-2"><label style="font-size:0.76rem; font-weight:700;">Téléphone *</label><input required name="phone" class="form-control" placeholder="+212 6 XX XX XX XX"></div>
-                                <div class="col-md-6 mb-2"><label style="font-size:0.76rem; font-weight:700;">Agence / Société</label><input name="agency_name" class="form-control" placeholder="Nom de votre agence"></div>
-                                <div class="col-md-6 mb-2"><label style="font-size:0.76rem; font-weight:700;">Email</label><input type="email" name="email" class="form-control" placeholder="email@agence.ma"></div>
-                                <div class="col-12 mb-3"><label style="font-size:0.76rem; font-weight:700;">Message / Créneau souhaité</label><textarea name="message" rows="2" class="form-control" placeholder="Ex: Je souhaite une démo complète..."></textarea></div>
+                                <div class="col-md-6 mb-2"><label style="font-size:0.76rem; font-weight:700;"><?php echo e($L['cb_name']); ?></label><input required name="contact_name" class="form-control" placeholder="<?php echo e($L['cb_name_ph']); ?>"></div>
+                                <div class="col-md-6 mb-2"><label style="font-size:0.76rem; font-weight:700;"><?php echo e($L['cb_phone']); ?></label><input required name="phone" class="form-control" placeholder="+212 6 XX XX XX XX"></div>
+                                <div class="col-md-6 mb-2"><label style="font-size:0.76rem; font-weight:700;"><?php echo e($L['cb_agency']); ?></label><input name="agency_name" class="form-control" placeholder="<?php echo e($L['cb_agency_ph']); ?>"></div>
+                                <div class="col-md-6 mb-2"><label style="font-size:0.76rem; font-weight:700;"><?php echo e($L['cb_email']); ?></label><input type="email" name="email" class="form-control" placeholder="email@agence.ma"></div>
+                                <div class="col-12 mb-3"><label style="font-size:0.76rem; font-weight:700;"><?php echo e($L['cb_msg']); ?></label><textarea name="message" rows="2" class="form-control" placeholder="<?php echo e($L['cb_msg_ph']); ?>"></textarea></div>
                             </div>
                             <div id="saasCallbackMsg" class="mb-2" style="display:none; font-size:0.84rem; padding:10px 14px; border-radius:10px;"></div>
-                            <button type="submit" class="cb-btn-navy w-100 justify-content-center"><i class="fa-solid fa-phone-volume"></i> Demander à être rappelé</button>
+                            <button type="submit" class="cb-btn-navy w-100 justify-content-center"><i class="fa-solid fa-phone-volume"></i> <?php echo e($L['cb_submit']); ?></button>
                         </form>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 10. SEO SEMANTIC DISCOVERY HUB (B2B Keywords, Categories & Guides) -->
+        <section class="cb-sec" style="padding-top: 8px; padding-bottom: 36px;">
+            <div class="cb-card" style="padding: 26px;">
+                <div class="d-flex flex-wrap justify-content-between align-items-center mb-3" style="gap:10px;">
+                    <h2 style="font-size:1.15rem; font-weight:800; margin:0;">
+                        <?php echo $lang === 'en' ? 'Explore Car Rental Software, Categories & Guides' : ($lang === 'ar' ? 'تصفح حلول برنامج كراء السيارات، الفئات والأدلة' : 'Explorer par Besoin, Catégorie de Véhicule & Guide'); ?>
+                    </h2>
+                    <a href="/recherche/" class="cb-btn-outline" style="padding:6px 14px; font-size:0.78rem;"><i class="fa-solid fa-magnifying-glass"></i> <?php echo $lang === 'en' ? 'Search all' : ($lang === 'ar' ? 'بحث شامل' : 'Recherche complète'); ?></a>
+                </div>
+                <div class="row" style="row-gap:16px; font-size:0.82rem;">
+                    <div class="col-md-4">
+                        <div style="font-weight:800; margin-bottom:8px; color:var(--gp-navy);">Logiciel &amp; Modules Agence</div>
+                        <div class="d-flex flex-wrap" style="gap:6px;">
+                            <a href="/logiciel-gestion-flotte/" class="cb-hero-pill" style="text-decoration:none;color:inherit;font-size:0.75rem;">Gestion de flotte</a>
+                            <a href="/site-reservation-location-voiture/" class="cb-hero-pill" style="text-decoration:none;color:inherit;font-size:0.75rem;">Site de réservation</a>
+                            <a href="/contrat-location-voiture-pdf-signature/" class="cb-hero-pill" style="text-decoration:none;color:inherit;font-size:0.75rem;">Contrat PDF &amp; E-signature</a>
+                            <a href="/application-mobile-location-voiture/" class="cb-hero-pill" style="text-decoration:none;color:inherit;font-size:0.75rem;">App mobile iOS/Android</a>
+                            <a href="/inspection-degats-ia/" class="cb-hero-pill" style="text-decoration:none;color:inherit;font-size:0.75rem;">Inspection dégâts IA</a>
+                            <a href="/tarifs/" class="cb-hero-pill" style="text-decoration:none;color:inherit;font-size:0.75rem;">Tarifs ERP Maroc</a>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div style="font-weight:800; margin-bottom:8px; color:var(--gp-navy);">Location par Catégorie (B2C)</div>
+                        <div class="d-flex flex-wrap" style="gap:6px;">
+                            <a href="/location-voiture/categorie/economique/" class="cb-hero-pill" style="text-decoration:none;color:inherit;font-size:0.75rem;">Location Économique</a>
+                            <a href="/location-voiture/categorie/citadine/" class="cb-hero-pill" style="text-decoration:none;color:inherit;font-size:0.75rem;">Location Citadine</a>
+                            <a href="/location-voiture/categorie/berline/" class="cb-hero-pill" style="text-decoration:none;color:inherit;font-size:0.75rem;">Location Berline</a>
+                            <a href="/location-voiture/categorie/suv/" class="cb-hero-pill" style="text-decoration:none;color:inherit;font-size:0.75rem;">Location SUV</a>
+                            <a href="/location-voiture/categorie/4x4/" class="cb-hero-pill" style="text-decoration:none;color:inherit;font-size:0.75rem;">Location 4x4</a>
+                            <a href="/location-voiture/categorie/luxe/" class="cb-hero-pill" style="text-decoration:none;color:inherit;font-size:0.75rem;">Location Luxe</a>
+                            <a href="/location-voiture/categorie/pick-up/" class="cb-hero-pill" style="text-decoration:none;color:inherit;font-size:0.75rem;">Location Pick-Up</a>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div style="font-weight:800; margin-bottom:8px; color:var(--gp-navy);">Guides &amp; Comparatifs</div>
+                        <div class="d-flex flex-wrap" style="gap:6px;">
+                            <a href="/blog/logiciel-location-voiture-vs-excel/" class="cb-hero-pill" style="text-decoration:none;color:inherit;font-size:0.75rem;">Logiciel vs Excel</a>
+                            <a href="/blog/modele-contrat-location-voiture-maroc-pdf/" class="cb-hero-pill" style="text-decoration:none;color:inherit;font-size:0.75rem;">Modèle Contrat Maroc</a>
+                            <a href="/blog/ouvrir-agence-location-voiture-maroc-checklist/" class="cb-hero-pill" style="text-decoration:none;color:inherit;font-size:0.75rem;">Ouvrir une agence</a>
+                            <a href="/blog/gestion-infractions-radars-sinistres-location-voiture/" class="cb-hero-pill" style="text-decoration:none;color:inherit;font-size:0.75rem;">Infractions &amp; Radars</a>
+                            <a href="/blog/facturation-tva-traites-rentabilite-location-voiture/" class="cb-hero-pill" style="text-decoration:none;color:inherit;font-size:0.75rem;">TVA &amp; Rentabilité</a>
+                            <a href="/blog/guide-agence-location-voiture-maroc-arabe/" class="cb-hero-pill" style="text-decoration:none;color:inherit;font-size:0.75rem;">دليل كراء السيارات</a>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -1001,7 +963,7 @@ $homeSeoMeta = [
         <div class="cb-wrap">
             <div class="row pb-3 mb-3" style="border-bottom:1px solid rgba(255,255,255,0.12); row-gap:18px;">
                 <div class="col-md-3">
-                    <div style="font-weight:800; color:#fff; margin-bottom:8px;">Solutions SaaS</div>
+                    <div style="font-weight:800; color:#fff; margin-bottom:8px;"><?php echo e($L['ft_col1']); ?></div>
                     <div class="d-flex flex-column" style="gap:6px;">
                         <a href="/logiciel-gestion-flotte/">Logiciel de gestion de flotte</a>
                         <a href="/site-reservation-location-voiture/">Site de réservation en ligne</a>
@@ -1056,25 +1018,6 @@ $homeSeoMeta = [
         document.querySelectorAll('.cb-tab-btn').forEach(function(b){ b.classList.remove('active'); });
         if (btn) btn.classList.add('active');
     }
-    function gpSelectPlanForPay(planId) {
-        var sel = document.getElementById('saasPayPlanId');
-        if (sel) sel.value = String(planId);
-    }
-    function gpSubmitSaasPay(ev) {
-        ev.preventDefault();
-        var form = document.getElementById('saasPayForm');
-        var msg = document.getElementById('saasPayMsg');
-        msg.style.display = 'block'; msg.style.background = '#eff6ff'; msg.style.color = '#0b2a52';
-        msg.textContent = 'Envoi en cours...';
-        fetch('api/saas_public_requests.php', { method: 'POST', body: new FormData(form) })
-            .then(function(r){ return r.json(); })
-            .then(function(res){
-                if (res && res.ok) { msg.style.background = '#dcfce7'; msg.style.color = '#166534'; msg.textContent = res.message; form.reset(); }
-                else { msg.style.background = '#fee2e2'; msg.style.color = '#991b1b'; msg.textContent = (res && res.error) ? res.error : 'Erreur.'; }
-            })
-            .catch(function(){ msg.style.background = '#fee2e2'; msg.style.color = '#991b1b'; msg.textContent = 'Erreur réseau.'; });
-        return false;
-    }
     function gpSubmitSaasCallback(ev) {
         ev.preventDefault();
         var form = document.getElementById('saasCallbackForm');
@@ -1113,15 +1056,16 @@ $homeSeoMeta = [
             by.classList.toggle('active', y);
             document.querySelectorAll('.js-plan-price').forEach(function(el){
                 el.innerHTML = (y ? el.getAttribute('data-y') : el.getAttribute('data-m')) +
-                    ' <small style="font-size:0.82rem; color:var(--gp-muted);">' + (y ? 'MAD / an' : 'MAD / mois') + '</small>';
+                    ' <small style="font-size:0.82rem; color:var(--gp-muted);">' + (y ? <?php echo json_encode($L['per_year']); ?> : <?php echo json_encode($L['per_month']); ?>) + '</small>';
             });
         }
         bm.addEventListener('click', function(){ setCycle(false); });
         by.addEventListener('click', function(){ setCycle(true); });
     })();
     </script>
-    <a href="#contact-society" class="cb-help-fab">
-        <i class="fa-solid fa-headset"></i> Besoin d'aide ?
+    <a href="<?php echo e($homePath); ?>#contact-society" class="cb-help-fab">
+        <i class="fa-solid fa-headset"></i> <?php echo $lang === 'en' ? 'Need help?' : ($lang === 'ar' ? 'هل تحتاج مساعدة؟' : "Besoin d'aide ?"); ?>
     </a>
+    <script src="/js/scroll-reveal.js" defer></script>
 </body>
 </html>

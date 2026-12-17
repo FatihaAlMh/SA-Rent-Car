@@ -3,7 +3,9 @@
  * SA Rent Car — Lightweight PHP Blog (/blog/ and /blog/{slug}/)
  */
 require_once __DIR__ . '/function/security.php';
+require_once __DIR__ . '/function/saas.php';
 require_once __DIR__ . '/function/seo.php';
+require_once __DIR__ . '/function/public_nav.php';
 gp_start_session();
 
 $posts = require __DIR__ . '/content/blog_posts.php';
@@ -73,41 +75,26 @@ if ($activePost) {
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <?php echo gp_public_nav_assets(); ?>
     <style>
-        :root{--navy:#0b2a52;--navy2:#164682;--bg:#f6f8fc;--card:#fff;--muted:#52657c;--border:rgba(11,42,82,.10);}
-        *{box-sizing:border-box} body{margin:0;font-family:'Plus Jakarta Sans',system-ui,sans-serif;background:var(--bg);color:var(--navy);line-height:1.7}
+        *{box-sizing:border-box} body{margin:0;font-family:'Plus Jakarta Sans',system-ui,sans-serif;line-height:1.7}
         a{color:var(--navy2);text-decoration:none} a:hover{text-decoration:underline}
         .wrap{max-width:980px;margin:0 auto;padding:0 20px}
-        header{background:#fff;border-bottom:1px solid var(--border);position:sticky;top:0;z-index:20}
-        .nav{display:flex;align-items:center;justify-content:space-between;padding:14px 0;gap:14px;flex-wrap:wrap}
-        .brand{display:inline-flex;align-items:center;gap:10px;font-weight:800;color:var(--navy);font-size:1.05rem}
-        .brand img{height:30px}
-        .nav-links{display:flex;gap:16px;font-size:.9rem;font-weight:600;flex-wrap:wrap;align-items:center}
-        .btn{display:inline-block;background:var(--navy);color:#fff !important;padding:10px 18px;border-radius:999px;font-weight:700;font-size:.86rem;text-decoration:none !important}
+        .btn{display:inline-block;background:#0b2a52;color:#fff !important;padding:10px 18px;border-radius:999px;font-weight:700;font-size:.86rem;text-decoration:none !important}
+        [data-theme="dark"] .btn{background:#2563eb}
         .gp-breadcrumb{font-size:.82rem;color:var(--muted);margin:28px 0 12px}
         h1{font-size:clamp(1.7rem,3.2vw,2.4rem);line-height:1.2;margin:0 0 12px;font-weight:800}
         .meta{font-size:.85rem;color:var(--muted);margin-bottom:24px}
         .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:18px;margin:28px 0}
         .card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:24px}
-        .article{background:#fff;border:1px solid var(--border);border-radius:18px;padding:32px;margin:20px 0 36px}
+        .article{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:32px;margin:20px 0 36px}
         .article h2{font-size:1.3rem;margin:26px 0 10px}
-        .author-box{background:#f2f5fa;border-radius:14px;padding:18px;margin-top:32px;font-size:.88rem}
-        footer{border-top:1px solid var(--border);padding:26px 0;color:var(--muted);font-size:.84rem;background:#fff;margin-top:44px}
+        .author-box{background:var(--gp-mist);border-radius:14px;padding:18px;margin-top:32px;font-size:.88rem}
+        footer{border-top:1px solid var(--border);padding:26px 0;color:var(--muted);font-size:.84rem;background:var(--card);margin-top:44px}
     </style>
 </head>
 <body>
-<header>
-    <div class="wrap nav">
-        <a href="/" class="brand"><img src="/img/geoparc-logo.svg" alt="SA Rent Car"> SA Rent Car</a>
-        <nav class="nav-links" aria-label="Navigation">
-            <a href="/logiciel-gestion-flotte/">Logiciel ERP</a>
-            <a href="/tarifs/">Tarifs</a>
-            <a href="/location-voiture/">Annuaire Agences</a>
-            <a href="/blog/"><strong>Blog</strong></a>
-            <a href="/#pay-service" class="btn">Activer mon agence</a>
-        </nav>
-    </div>
-</header>
+<?php echo gp_public_nav_render(['lang' => 'fr', 'active' => 'blog']); ?>
 
 <main class="wrap">
     <?php echo gp_breadcrumb_html($bcItems); ?>

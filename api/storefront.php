@@ -69,6 +69,8 @@ $conn->exec("
         total_amount DECIMAL(13,2) NOT NULL DEFAULT 0.00,
         status VARCHAR(30) NOT NULL DEFAULT 'confirmed',
         is_seen TINYINT(1) NOT NULL DEFAULT 0,
+        is_conflict TINYINT(1) NOT NULL DEFAULT 0,
+        conflict_info VARCHAR(255) NULL,
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
         UNIQUE KEY uq_voucher_code (voucher_code),
         KEY idx_voucher_tenant (tenant_id, created_at)
@@ -76,6 +78,8 @@ $conn->exec("
 ");
 try {
     $conn->exec("ALTER TABLE public_booking_vouchers ADD COLUMN IF NOT EXISTS is_seen TINYINT(1) NOT NULL DEFAULT 0");
+    $conn->exec("ALTER TABLE public_booking_vouchers ADD COLUMN IF NOT EXISTS is_conflict TINYINT(1) NOT NULL DEFAULT 0");
+    $conn->exec("ALTER TABLE public_booking_vouchers ADD COLUMN IF NOT EXISTS conflict_info VARCHAR(255) NULL");
 } catch (Throwable $e) {}
 
 $conn->exec("
@@ -145,15 +149,44 @@ try {
         }
 
         $nat = (stripos($pays, 'Maroc') !== false) ? 'Marocaine' : 'Étrangère';
+
+        // Adapt empty date values dynamically to live DB column types (VARCHAR NOT NULL vs DATE NULL)
+        $colMeta = [];
+        try {
+            foreach ($conn->query('SHOW COLUMNS FROM client')->fetchAll(PDO::FETCH_ASSOC) as $cm) {
+                $colMeta[strtolower((string)$cm['Field'])] = $cm;
+            }
+        } catch (Throwable $e) {}
+        $emptyValFor = static function (string $col, string $provided = '') use ($colMeta) {
+            if ($provided !== '') {
+                return $provided;
+            }
+            $meta = $colMeta[strtolower($col)] ?? null;
+            if (!$meta) {
+                return '';
+            }
+            $isNullable = strtoupper((string)($meta['Null'] ?? 'YES')) === 'YES';
+            $isDate     = stripos((string)($meta['Type'] ?? ''), 'date') !== false;
+            if ($isNullable) {
+                return null;
+            }
+            return $isDate ? '1900-01-01' : '';
+        };
+
+        $dVal  = $emptyValFor('date_validite');
+        $dDel  = $emptyValFor('date_delivree');
+        $dPass = $emptyValFor('passport_validite');
+        $dDob  = $emptyValFor('date_naissance', ($dob !== '' && preg_match('/^\d{4}-\d{2}-\d{2}$/', $dob)) ? $dob : '');
+
         $ins = $conn->prepare("
             INSERT INTO client
                 (nom, prenom, cin, date_validite, permis, date_delivree, passport, passport_validite,
                  adresse, adresse_etranger, sexe, type, date_naissance, nationalite, pays, email, tel,
                  tenant_id, owner_agent_id, lead_source, web_created_at)
             VALUES
-                (?, ?, ?, '', ?, '', '', '', '', '', 'Homme', 'Particulier', ?, ?, ?, ?, ?, ?, NULL, 'web', NOW())
+                (?, ?, ?, ?, ?, ?, '', ?, '', '', 'Homme', 'Particulier', ?, ?, ?, ?, ?, ?, NULL, 'web', NOW())
         ");
-        $ins->execute([$nom, $prenom, $cin, $permis, $dob, $nat, $pays, $email, $tel, $tid]);
+        $ins->execute([$nom, $prenom, $cin, $dVal, $permis, $dDel, $dPass, $dDob, $nat, $pays, $email, $tel, $tid]);
         $newClientId = (int)$conn->lastInsertId();
 
         echo json_encode([
@@ -212,16 +245,23 @@ try {
             exit;
         }
 
-        // Check date overlap against active contrats AND active reservations (out of service on those dates!)
-        $ovStmt = $conn->prepare('SELECT COUNT(*) FROM contrat WHERE tenant_id = ? AND id_vehicule = ? AND date_livraison <= ? AND date_reception >= ?');
+        // Detect date overlap silently for admin/staff alert (NEVER reject or show unavailability to client!)
+        $isConflict   = 0;
+        $conflictParts = [];
+        $ovStmt = $conn->prepare('SELECT num_contrat, date_livraison, date_reception FROM contrat WHERE tenant_id = ? AND id_vehicule = ? AND date_livraison <= ? AND date_reception >= ? ORDER BY date_livraison ASC LIMIT 2');
         $ovStmt->execute([$tid, $vehId, $dateTo, $dateFrom]);
-        $ovResStmt = $conn->prepare("SELECT COUNT(*) FROM reservation WHERE tenant_id = ? AND id_vehicule = ? AND COALESCE(num_contrat, '') != 'close' AND date_livraison <= ? AND date_reception >= ?");
-        $ovResStmt->execute([$tid, $vehId, $dateTo, $dateFrom]);
-        if ((int)$ovStmt->fetchColumn() > 0 || (int)$ovResStmt->fetchColumn() > 0) {
-            http_response_code(409);
-            echo json_encode(['ok' => false, 'message' => 'Ce véhicule est hors service / déjà réservé sur ces dates. Choisissez d\'autres dates ou un autre modèle.']);
-            exit;
+        foreach ($ovStmt->fetchAll(PDO::FETCH_ASSOC) as $ovC) {
+            $isConflict = 1;
+            $cRef = !empty($ovC['num_contrat']) ? ('Contrat #' . $ovC['num_contrat']) : 'Contrat en cours';
+            $conflictParts[] = $cRef . ' (' . $ovC['date_livraison'] . ' → ' . $ovC['date_reception'] . ')';
         }
+        $ovResStmt = $conn->prepare("SELECT id, date_livraison, date_reception FROM reservation WHERE tenant_id = ? AND id_vehicule = ? AND COALESCE(num_contrat, '') != 'close' AND date_livraison <= ? AND date_reception >= ? ORDER BY date_livraison ASC LIMIT 2");
+        $ovResStmt->execute([$tid, $vehId, $dateTo, $dateFrom]);
+        foreach ($ovResStmt->fetchAll(PDO::FETCH_ASSOC) as $ovR) {
+            $isConflict = 1;
+            $conflictParts[] = 'Réservation #' . $ovR['id'] . ' (' . $ovR['date_livraison'] . ' → ' . $ovR['date_reception'] . ')';
+        }
+        $conflictInfo = $isConflict ? ('Véhicule déjà réservé : ' . implode(' · ', $conflictParts)) : null;
 
         // Calculate pricing server-side (never trust client totals)
         $d1 = new DateTime($dateFrom);
@@ -298,8 +338,9 @@ try {
             INSERT INTO public_booking_vouchers
                 (tenant_id, reservation_id, voucher_code, client_id, vehicule_id, agence_id,
                  date_livraison, date_reception, days_count, insurance_pack, options_json,
-                 payment_mode, flight_number, subtotal_amount, discount_amount, extras_amount, total_amount)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                 payment_mode, flight_number, subtotal_amount, discount_amount, extras_amount, total_amount,
+                 is_conflict, conflict_info)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ");
         $vIns->execute([
             $tid, $reservationId, $voucherCode, $clientId, $vehId,
@@ -307,6 +348,7 @@ try {
             $dateFrom, $dateTo, $days, $insurance,
             json_encode($selectedOpts, JSON_UNESCAPED_UNICODE),
             $payMode, $flight, $subtotal, $totalDiscount, $extrasTotal, $grandTotal,
+            $isConflict, $conflictInfo,
         ]);
 
         $conn->commit();
@@ -317,6 +359,8 @@ try {
                 'voucher_code'   => $voucherCode,
                 'vehicule_id'    => $vehId,
                 'total_amount'   => $grandTotal,
+                'is_conflict'    => $isConflict,
+                'conflict_info'  => $conflictInfo,
             ]);
         }
 

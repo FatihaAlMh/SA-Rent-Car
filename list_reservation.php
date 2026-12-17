@@ -263,7 +263,28 @@ if(empty($_SESSION["id_Gbutkm"])) {
 					? d.options.map(function(o){ return '<span class="badge badge-light border mr-1 mb-1">' + o.label + ' (+' + Math.round(o.amount) + ' MAD)</span>'; }).join('')
 					: '<span class="text-muted">Aucune option supplémentaire</span>';
 
+				var conflictBanner = '';
+				if (Number(d.is_conflict || 0) === 1) {
+					var cleanPhone = String(d.client_tel || '').replace(/[^0-9]/g, '');
+					var waMsg = encodeURIComponent('Bonjour ' + (d.client_name || '') + ', merci pour votre demande de réservation (' + (d.voucher_code || '') + ') du ' + d.date_livraison + ' au ' + d.date_reception + '. Le véhicule demandé (' + d.vehicle + ') est actuellement indisponible sur ces dates, mais nous avons un modèle équivalent disponible immédiatement pour vous. Souhaitez-vous que je vous le réserve ?');
+					var contactBtns = '';
+					if (d.client_tel) {
+						contactBtns += '<a href="tel:' + encodeURIComponent(d.client_tel) + '" class="btn btn-sm btn-danger mr-2"><i class="fa-solid fa-phone mr-1"></i>Appeler ' + d.client_tel + '</a>';
+					}
+					if (cleanPhone.length >= 8) {
+						contactBtns += '<a href="https://wa.me/' + cleanPhone + '?text=' + waMsg + '" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-success"><i class="fa-brands fa-whatsapp mr-1"></i>Proposer un autre véhicule (WhatsApp)</a>';
+					}
+					conflictBanner =
+						'<div class="alert alert-danger mb-3" style="border-radius:12px;border-left:4px solid #dc2626;">' +
+							'<div style="font-weight:800;font-size:0.94rem;"><i class="fa-solid fa-triangle-exclamation mr-2"></i>ALERTE STAFF : Véhicule déjà réservé / Non disponible</div>' +
+							'<div class="mt-1" style="font-size:0.83rem;">' + (d.conflict_info || 'Ce véhicule présente un chevauchement avec un contrat ou une réservation existante sur cette période.') + '</div>' +
+							'<div class="mt-1" style="font-size:0.8rem;opacity:0.9;">Le client n\'a pas été bloqué lors de sa demande. Contactez-le pour lui proposer une alternative disponible.</div>' +
+							(contactBtns ? '<div class="mt-2">' + contactBtns + '</div>' : '') +
+						'</div>';
+				}
+
 				$('#wrBody').html(
+					conflictBanner +
 					'<div class="row">' +
 						'<div class="col-md-6 mb-3"><div class="p-3" style="background:var(--gp-surface-2);border-radius:12px;">' +
 							'<div class="text-muted" style="font-size:0.72rem;font-weight:700;text-transform:uppercase;">Client &amp; Contact</div>' +
@@ -274,7 +295,7 @@ if(empty($_SESSION["id_Gbutkm"])) {
 							(d.flight_number ? '<div>N° Vol : <strong>' + d.flight_number + '</strong></div>' : '') +
 						'</div></div>' +
 						'<div class="col-md-6 mb-3"><div class="p-3" style="background:var(--gp-surface-2);border-radius:12px;">' +
-							'<div class="text-muted" style="font-size:0.72rem;font-weight:700;text-transform:uppercase;">Véhicule &amp; Période (Hors service sur ces dates)</div>' +
+							'<div class="text-muted" style="font-size:0.72rem;font-weight:700;text-transform:uppercase;">Véhicule &amp; Période demandée</div>' +
 							'<div style="font-weight:800;font-size:1rem;" class="mt-1">' + d.vehicle + '</div>' +
 							'<div>Du <strong>' + d.date_livraison + '</strong> au <strong>' + d.date_reception + '</strong> (' + d.days_count + ' jour(s))</div>' +
 							'<div>Assurance : <strong>' + (insLabels[d.insurance_pack] || d.insurance_pack) + '</strong></div>' +

@@ -168,7 +168,7 @@ return $count_size;
 												
 											</li>
 											<li class="list-group-item  justify-content-between align-items-center">
-												<img src="image/car/<?php echo $image;?>" class="card-img-top"/>
+												<img src="/api/vehicle_photo.php?id=<?php echo (int)($_GET['idcar'] ?? 0); ?>" class="card-img-top"/>
 											</li>
 											<li>
 											<div class="list-group">

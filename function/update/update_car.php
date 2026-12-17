@@ -45,30 +45,19 @@ if(isset($_POST['enregister']))
                 }
             } catch (Throwable $e) {}
             
-    // update avec image  
+    // update avec image (stored securely in MySQL vehicule_media)
     if(!empty($file_img))
     {
-        $folder ="image/car/"; 
-
-            $image = $_FILES['image']['name']; 
-            
-            $path = $folder.$image ; 
-            
-            $target_file=$folder.basename($_FILES["image"]["name"]);
-            
-            
-            $imageFileType=pathinfo($target_file,PATHINFO_EXTENSION);
-            
-            
-            $allowed=array('jpeg','png' ,'jpg'); $filename=$_FILES['image']['name']; 
-            
-            $ext=pathinfo($filename, PATHINFO_EXTENSION);
-            
-            
-            
-           
-            
-            if(move_uploaded_file( $_FILES['image'] ['tmp_name'], $path))
+        require_once dirname(__DIR__) . '/saas.php';
+        require_once dirname(__DIR__) . '/media.php';
+        $__imgTmp = $_FILES['image']['tmp_name'] ?? '';
+        $__savedMedia = gp_save_vehicle_photo_db($conn, gp_tenant_id(), (int)$id, $__imgTmp);
+        if (!$__savedMedia['ok']) {
+            echo '<div class="alert alert-danger m-3" role="alert"><i class="fa-solid fa-shield-halved mr-2"></i>' . htmlspecialchars($__savedMedia['error'], ENT_QUOTES, 'UTF-8') . '</div>';
+            return;
+        }
+        $image = $__savedMedia['marker'];
+        if (true)
                     {
                       
                       $sql = "UPDATE `vehicule` SET `matricule`=:matricule,`marque`=:marque,`modele`=:modele,

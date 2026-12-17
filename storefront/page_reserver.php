@@ -21,7 +21,7 @@ $bkTo   = ($dateTo !== '' && $dateTo >= $bkFrom) ? $dateTo : date('Y-m-d', strto
 
 $vehiclesJson = [];
 foreach ($vehicles as $v) {
-    $img = (!empty($v['image']) && file_exists(__DIR__ . '/../image/car/' . $v['image'])) ? 'image/car/' . $v['image'] : '';
+    $img = gp_vehicle_photo_url((int)$v['id'], (string)($v['image'] ?? ''));
     $vehiclesJson[(int)$v['id']] = [
         'id'       => (int)$v['id'],
         'name'     => trim($v['marque'] . ' ' . $v['modele']),
@@ -35,21 +35,7 @@ foreach ($vehicles as $v) {
     ];
 }
 
-// Load all active/upcoming out-of-service (booked/reserved) date ranges per vehicle for this tenant
-$bookedRangesByVeh = [];
-$todayIso = date('Y-m-d');
-$stBlk1 = $conn->prepare("SELECT id_vehicule, date_livraison, date_reception FROM contrat WHERE tenant_id = ? AND date_reception >= ? ORDER BY date_livraison ASC");
-$stBlk1->execute([$activeTenantId, $todayIso]);
-foreach ($stBlk1->fetchAll(PDO::FETCH_ASSOC) as $br) {
-    $vid = (int)$br['id_vehicule'];
-    $bookedRangesByVeh[$vid][] = ['from' => (string)$br['date_livraison'], 'to' => (string)$br['date_reception'], 'type' => 'Contrat'];
-}
-$stBlk2 = $conn->prepare("SELECT id_vehicule, date_livraison, date_reception FROM reservation WHERE tenant_id = ? AND COALESCE(num_contrat, '') != 'close' AND date_reception >= ? ORDER BY date_livraison ASC");
-$stBlk2->execute([$activeTenantId, $todayIso]);
-foreach ($stBlk2->fetchAll(PDO::FETCH_ASSOC) as $br) {
-    $vid = (int)$br['id_vehicule'];
-    $bookedRangesByVeh[$vid][] = ['from' => (string)$br['date_livraison'], 'to' => (string)$br['date_reception'], 'type' => 'Réservé'];
-}
+// Every vehicle is presented as available to the client; availability conflicts are alerted privately to agency staff.
 ?>
 <main style="padding: 32px 0 20px;">
     <div class="sf-container">
@@ -168,15 +154,6 @@ foreach ($stBlk2->fetchAll(PDO::FETCH_ASSOC) as $br) {
                                 <input type="date" name="date_reception" id="bkTo" class="sf-input" value="<?php echo e($bkTo); ?>" min="<?php echo date('Y-m-d'); ?>" required>
                             </div>
                         </div>
-
-                        <!-- Out-of-Service / Reserved Dates Indicator -->
-                        <div id="bkBookedDatesWrap" class="mt-3 p-3 d-none" style="border-radius:14px; background:rgba(244,63,94,0.08); border:1px solid rgba(244,63,94,0.28); font-size:0.8rem;">
-                            <div style="font-weight:700; color:var(--gp-danger);" class="mb-2">
-                                <i class="fa-solid fa-ban mr-1"></i>Dates hors service / déjà réservées pour ce véhicule :
-                            </div>
-                            <div id="bkBookedDatesList" class="d-flex flex-wrap" style="gap:6px;"></div>
-                        </div>
-                        <div id="bkDateConflictAlert" class="alert alert-danger mt-3 mb-0 d-none" style="border-radius:12px; font-size:0.83rem;"></div>
                     </div>
 
                     <!-- Step 2A: Insurance Formula -->
@@ -397,7 +374,6 @@ foreach ($stBlk2->fetchAll(PDO::FETCH_ASSOC) as $br) {
 <script>
 (function () {
     var vehiclesMap = <?php echo json_encode($vehiclesJson, JSON_UNESCAPED_UNICODE); ?>;
-    var bookedRangesByVeh = <?php echo json_encode($bookedRangesByVeh, JSON_UNESCAPED_UNICODE); ?>;
     var currency = <?php echo json_encode($currency); ?>;
     var form = document.getElementById('bookingCheckoutForm');
     if (!form) return;
@@ -406,49 +382,10 @@ foreach ($stBlk2->fetchAll(PDO::FETCH_ASSOC) as $br) {
         return Math.round(n).toLocaleString('fr-FR') + ' ' + currency;
     }
 
-    function checkOutOfServiceDates(vid) {
-        var ranges = bookedRangesByVeh[vid] || [];
-        var wrap = document.getElementById('bkBookedDatesWrap');
-        var list = document.getElementById('bkBookedDatesList');
-        var conflictBox = document.getElementById('bkDateConflictAlert');
-        var submitBtn = document.getElementById('btnConfirmBooking');
-
-        if (ranges.length > 0) {
-            list.innerHTML = ranges.map(function (r) {
-                return '<span style="padding:4px 10px;border-radius:999px;background:rgba(244,63,94,0.14);color:var(--gp-danger);font-weight:700;font-size:0.74rem;">' +
-                    '<i class="fa-solid fa-calendar-xmark mr-1"></i>' + r.from + ' &rarr; ' + r.to + ' (Hors service)</span>';
-            }).join('');
-            wrap.classList.remove('d-none');
-        } else {
-            wrap.classList.add('d-none');
-        }
-
-        var fromVal = document.getElementById('bkFrom').value;
-        var toVal   = document.getElementById('bkTo').value;
-        var conflict = null;
-        if (fromVal && toVal) {
-            for (var i = 0; i < ranges.length; i++) {
-                if (ranges[i].from <= toVal && ranges[i].to >= fromVal) {
-                    conflict = ranges[i];
-                    break;
-                }
-            }
-        }
-        if (conflict) {
-            conflictBox.innerHTML = '<i class="fa-solid fa-triangle-exclamation mr-1"></i><strong>Véhicule hors service sur cette période :</strong> déjà réservé du <strong>' + conflict.from + '</strong> au <strong>' + conflict.to + '</strong>. Choisissez d\'autres dates ou un autre véhicule.';
-            conflictBox.classList.remove('d-none');
-            if (submitBtn) submitBtn.disabled = true;
-        } else {
-            conflictBox.classList.add('d-none');
-            if (submitBtn) submitBtn.disabled = false;
-        }
-    }
-
     function recalc() {
         var vid = document.getElementById('bkVehicle').value;
         var v = vehiclesMap[vid];
         if (!v) return;
-        checkOutOfServiceDates(vid);
 
         var d1 = new Date(document.getElementById('bkFrom').value);
         var d2 = new Date(document.getElementById('bkTo').value);

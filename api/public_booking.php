@@ -64,14 +64,18 @@ try {
             $carLock = $db->prepare('SELECT id FROM vehicule WHERE id = ? AND tenant_id = ? FOR UPDATE');
             $carLock->execute([$carId, $bookingTid]);
 
+            // Detect overlap silently for staff alert — never block or inform the client
             $chk = $db->prepare("
-                SELECT COUNT(*) FROM contrat
+                SELECT num_contrat, date_livraison, date_reception FROM contrat
                 WHERE tenant_id = ? AND id_vehicule = ? AND date_livraison <= ? AND date_reception >= ?
+                LIMIT 1
             ");
             $chk->execute([$bookingTid, $carId, $dateEnd, $dateStart]);
-            if ((int)$chk->fetchColumn() > 0) {
-                return ['conflict' => true];
-            }
+            $ovRow = $chk->fetch(PDO::FETCH_ASSOC);
+            $isConflict = $ovRow ? 1 : 0;
+            $conflictInfo = $ovRow
+                ? ('Véhicule déjà réservé : Contrat #' . ($ovRow['num_contrat'] ?: '') . ' (' . $ovRow['date_livraison'] . ' → ' . $ovRow['date_reception'] . ')')
+                : null;
 
             // Find existing client by phone or email within same tenant, else create
             $clientId = 0;
@@ -101,17 +105,9 @@ try {
             $insRes->execute([$clientId, $carId, $dateStart, $dateEnd, $bookingTid]);
             $resId = (int)$db->lastInsertId();
 
-            return ['conflict' => false, 'reservation_id' => $resId, 'client_id' => $clientId];
+            return ['conflict' => $isConflict, 'conflict_info' => $conflictInfo, 'reservation_id' => $resId, 'client_id' => $clientId];
         });
     });
-
-    if (!empty($result['conflict'])) {
-        $resp = ['ok' => false, 'message' => 'Ce véhicule est déjà loué sur cette période. Choisissez d\'autres dates ou un autre modèle.'];
-        gp_idempotency_store($conn, $bookingTid, 'public_booking', 409, $resp);
-        http_response_code(409);
-        echo json_encode($resp, JSON_UNESCAPED_UNICODE);
-        exit;
-    }
 
     $resId = (int)$result['reservation_id'];
     gp_publish_event($conn, $bookingTid, 'reservation.created', [
@@ -120,6 +116,8 @@ try {
         'client_id'      => $result['client_id'],
         'date_livraison' => $dateStart,
         'date_reception' => $dateEnd,
+        'is_conflict'    => (int)($result['conflict'] ?? 0),
+        'conflict_info'  => $result['conflict_info'] ?? null,
     ]);
     gp_cache_invalidate_tenant($bookingTid);
 

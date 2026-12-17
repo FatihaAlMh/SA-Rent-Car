@@ -30,6 +30,8 @@ try {
     }
     try {
         $conn->exec("ALTER TABLE public_booking_vouchers ADD COLUMN IF NOT EXISTS is_seen TINYINT(1) NOT NULL DEFAULT 0");
+        $conn->exec("ALTER TABLE public_booking_vouchers ADD COLUMN IF NOT EXISTS is_conflict TINYINT(1) NOT NULL DEFAULT 0");
+        $conn->exec("ALTER TABLE public_booking_vouchers ADD COLUMN IF NOT EXISTS conflict_info VARCHAR(255) NULL");
     } catch (Throwable $e) {}
 } catch (Throwable $e) {
     echo json_encode(['ok' => true, 'unread_count' => 0, 'latest' => []]);
@@ -41,7 +43,7 @@ $action = trim((string)($_GET['action'] ?? $_POST['action'] ?? 'poll'));
 if ($action === 'poll') {
     $st = $conn->prepare("
         SELECT pbv.id, pbv.reservation_id, pbv.voucher_code, pbv.date_livraison, pbv.date_reception,
-               pbv.days_count, pbv.total_amount, pbv.created_at,
+               pbv.days_count, pbv.total_amount, pbv.is_conflict, pbv.conflict_info, pbv.created_at,
                c.nom AS client_nom, c.prenom AS client_prenom, c.tel AS client_tel,
                v.marque, v.modele, v.matricule
         FROM public_booking_vouchers pbv

@@ -202,17 +202,80 @@ if(empty($_SESSION["id_Gbutkm"])) {
 											</div>
 										</div>
 										
-										<div class="col-xl-6 col-lg-6 col-md-6 col-sm-6 col-12"   id="div_Nom">
-											<div class="form-group">
-												<label for="Nom">Nom<small style="color: red;">*</small></label>
-												<input type="text" class="form-control form-control-lg text-uppercase" id="Nom" placeholder="Nom" name="nom">
-											</div>
-										</div>
-										
-										<div class="col-xl-6 col-lg-6 col-md-6 col-sm-6 col-12"  id="div_Prenom">
-											<div class="form-group">
-												<label for="Prenom">Prénom<small style="color: red;">*</small></label>
-												<input type="text" class="form-control form-control-lg" id="Prenom" placeholder="Prénom" name="prenom">
+										<div class="col-xl-12 col-lg-12 col-md-12 col-sm-12 col-12" id="div_new_client_fields">
+											<div class="row gutters">
+												<div class="col-xl-4 col-lg-4 col-md-6 col-sm-6 col-12">
+													<div class="form-group">
+														<label for="Nom">Nom<small style="color: red;">*</small></label>
+														<input type="text" class="form-control form-control-lg text-uppercase" id="Nom" placeholder="Nom" name="nom">
+													</div>
+												</div>
+												
+												<div class="col-xl-4 col-lg-4 col-md-6 col-sm-6 col-12">
+													<div class="form-group">
+														<label for="Prenom">Prénom<small style="color: red;">*</small></label>
+														<input type="text" class="form-control form-control-lg" id="Prenom" placeholder="Prénom" name="prenom">
+													</div>
+												</div>
+
+												<div class="col-xl-4 col-lg-4 col-md-6 col-sm-6 col-12">
+													<div class="form-group">
+														<label for="Tel">Téléphone<small style="color: red;">*</small></label>
+														<input type="tel" class="form-control form-control-lg" id="Tel" placeholder="+212 6 00 00 00 00" name="tel">
+													</div>
+												</div>
+
+												<div class="col-xl-4 col-lg-4 col-md-6 col-sm-6 col-12">
+													<div class="form-group">
+														<label for="Email">Email</label>
+														<input type="email" class="form-control form-control-lg" id="Email" placeholder="client@email.com" name="email">
+													</div>
+												</div>
+
+												<div class="col-xl-4 col-lg-4 col-md-6 col-sm-6 col-12">
+													<div class="form-group">
+														<label for="Cin">CIN / Passeport</label>
+														<input type="text" class="form-control form-control-lg text-uppercase" id="Cin" placeholder="Ex: AB123456" name="cin">
+													</div>
+												</div>
+
+												<div class="col-xl-4 col-lg-4 col-md-6 col-sm-6 col-12">
+													<div class="form-group">
+														<label for="Permis">N° Permis de conduire</label>
+														<input type="text" class="form-control form-control-lg" id="Permis" placeholder="Ex: 47/054965" name="permis">
+													</div>
+												</div>
+
+												<div class="col-xl-4 col-lg-4 col-md-6 col-sm-6 col-12">
+													<div class="form-group">
+														<label for="DateNaissance">Date de naissance</label>
+														<input type="date" class="form-control form-control-lg" id="DateNaissance" name="date_naissance">
+													</div>
+												</div>
+
+												<div class="col-xl-4 col-lg-4 col-md-6 col-sm-6 col-12">
+													<div class="form-group">
+														<label for="Sexe">Sexe</label>
+														<select class="form-control form-control-lg" id="Sexe" name="sexe">
+															<option value="Homme">Homme</option>
+															<option value="Femme">Femme</option>
+														</select>
+													</div>
+												</div>
+
+												<div class="col-xl-4 col-lg-4 col-md-6 col-sm-6 col-12">
+													<div class="form-group">
+														<label for="Pays">Pays / Nationalité</label>
+														<input type="text" class="form-control form-control-lg" id="Pays" placeholder="Maroc" value="Maroc" name="pays">
+													</div>
+												</div>
+
+												<div class="col-xl-12 col-lg-12 col-md-12 col-sm-12 col-12">
+													<div class="form-group">
+														<label for="Adresse">Adresse</label>
+														<input type="text" class="form-control form-control-lg" id="Adresse" placeholder="Adresse complète (ville, quartier...)" name="adresse">
+													</div>
+												</div>
 											</div>
 										</div>
 										
@@ -325,12 +388,10 @@ if(empty($_SESSION["id_Gbutkm"])) {
         function toggleClientMode(val) {
             if (val === "old") {
                 document.getElementById("div_id_client").style.display = "block";
-                document.getElementById("div_Nom").style.display = "none";
-                document.getElementById("div_Prenom").style.display = "none";
+                document.getElementById("div_new_client_fields").style.display = "none";
             } else {
                 document.getElementById("div_id_client").style.display = "none";
-                document.getElementById("div_Nom").style.display = "block";
-                document.getElementById("div_Prenom").style.display = "block";
+                document.getElementById("div_new_client_fields").style.display = "block";
             }
         }
         var select = document.getElementById("etatclient");

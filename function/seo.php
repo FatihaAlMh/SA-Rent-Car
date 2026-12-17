@@ -188,6 +188,16 @@ if (!defined('GP_SEO_LOADED')) {
                 $o .= gp_jsonld($node);
             }
         }
+
+        // Google Tag Manager (defaults to GTM-TJZFRHNN; override or set 'off' via GTM_CONTAINER_ID in .env)
+        $gtmRaw = function_exists('gp_env') ? gp_env('GTM_CONTAINER_ID', 'GTM-TJZFRHNN') : (getenv('GTM_CONTAINER_ID') ?: 'GTM-TJZFRHNN');
+        $gtmId  = trim((string)$gtmRaw);
+        if ($gtmId !== '' && strtolower($gtmId) !== 'off') {
+            $gtmSafe = $h($gtmId);
+            $o .= "    <script async src=\"https://www.googletagmanager.com/gtm.js?id={$gtmSafe}\"></script>\n"
+                . "    <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());</script>\n";
+        }
+
         if (!empty($m['extra'])) {
             $o .= $m['extra'];
         }
@@ -258,6 +268,14 @@ if (!defined('GP_SEO_LOADED')) {
             'name'  => GP_BRAND,
             'inLanguage' => $lang,
             'publisher' => ['@id' => gp_base_url() . '/#organization'],
+            'potentialAction' => [
+                '@type' => 'SearchAction',
+                'target' => [
+                    '@type' => 'EntryPoint',
+                    'urlTemplate' => gp_base_url() . '/recherche/?q={search_term_string}',
+                ],
+                'query-input' => 'required name=search_term_string',
+            ],
         ];
     }
 

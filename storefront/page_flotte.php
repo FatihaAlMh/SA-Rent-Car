@@ -163,9 +163,7 @@ $agenceFilter = isset($_GET['agence']) ? (int)$_GET['agence'] : 0;
 
                 <div class="row" id="flGrid" style="row-gap:20px;">
                     <?php foreach ($vehicles as $car):
-                        $carImg = (!empty($car['image']) && file_exists(__DIR__ . '/../image/car/' . $car['image']))
-                            ? 'image/car/' . $car['image']
-                            : '';
+                        $carImg = gp_vehicle_photo_url((int)$car['id'], (string)($car['image'] ?? ''));
                         $carName = trim($car['marque'] . ' ' . $car['modele']);
                         $bookHref = $sfUrl('reserver', ['vehicule' => (int)$car['id']]);
                         if ($dateFrom !== '') $bookHref .= '&from=' . urlencode($dateFrom);

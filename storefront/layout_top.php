@@ -19,7 +19,7 @@ $sfUrl = $storefrontUrl ?? static fn(string $p = 'accueil', array $q = []): stri
     <link rel="shortcut icon" href="<?php echo e($logoFile); ?>" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="css/bootstrap.min.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <style>
@@ -61,45 +61,39 @@ $sfUrl = $storefrontUrl ?? static fn(string $p = 'accueil', array $q = []): stri
         html { scroll-behavior: smooth; overflow-x: hidden; max-width: 100%; }
         body {
             margin: 0;
-            font-family: 'Plus Jakarta Sans', 'Inter', -apple-system, sans-serif;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
             background-color: var(--gp-bg);
             background-image: var(--gp-bg-glow);
             background-attachment: fixed;
             color: var(--gp-text);
+            line-height: 1.65;
             -webkit-font-smoothing: antialiased;
             overflow-x: hidden;
             max-width: 100%;
         }
-        .sf-container { max-width: 1280px; margin: 0 auto; padding: 0 22px; }
+        h1, h2, h3, h4, .sf-brand {
+            font-family: 'Outfit', 'Inter', sans-serif;
+            letter-spacing: -0.02em;
+        }
+        .sf-container { max-width: 1120px; margin: 0 auto; padding: 0 36px; }
+        @media (max-width: 768px) { .sf-container { padding: 0 18px; } }
 
-        /* DriveX-Inspired Top Utility Bar + Clean White Main Header (in Deep Navy #0B2A52) */
-        .sf-topbar {
-            background: #071830;
-            color: rgba(255, 255, 255, 0.86);
-            font-size: 0.74rem;
-            font-weight: 600;
-            padding: 8px 0;
-        }
-        .sf-topbar-inner {
-            max-width: 1280px; margin: 0 auto; padding: 0 22px;
-            display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
-        }
-        .sf-topbar-items { display: flex; align-items: center; gap: 22px; flex-wrap: wrap; }
-        .sf-topbar-items span, .sf-topbar-items a {
-            display: inline-flex; align-items: center; gap: 6px;
-            color: rgba(255, 255, 255, 0.88); text-decoration: none !important; white-space: nowrap;
-        }
+        /* Clean Single-Tier Header */
         .sf-nav-wrap {
             position: sticky; top: 0; z-index: 1030;
-            background: var(--gp-surface, #ffffff);
+            background: rgba(255, 255, 255, 0.92);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
             border-bottom: 1px solid var(--gp-border);
-            box-shadow: 0 8px 24px -18px rgba(11, 42, 82, 0.16);
         }
+        body:not([data-theme="light"]) .sf-nav-wrap,
+        html:not([data-theme="light"]) .sf-nav-wrap { background: var(--gp-nav-bg); }
         .sf-nav {
-            max-width: 1280px; margin: 0 auto;
-            padding: 13px 22px;
-            display: flex; align-items: center; justify-content: space-between; gap: 16px;
+            max-width: 1120px; margin: 0 auto;
+            padding: 14px 36px;
+            display: flex; align-items: center; justify-content: space-between; gap: 20px;
         }
+        @media (max-width: 768px) { .sf-nav { padding: 12px 18px; } }
         .sf-brand {
             display: inline-flex; align-items: center; gap: 10px;
             text-decoration: none !important; color: var(--gp-navy, #0b2a52) !important;
@@ -319,26 +313,7 @@ $sfUrl = $storefrontUrl ?? static fn(string $p = 'accueil', array $q = []): stri
     </style>
 </head>
 <body>
-    <!-- Top Floating Navbar -->
-    <!-- Top Dark Navy Utility Strip (DriveX style in Deep Navy) -->
-    <div class="sf-topbar">
-        <div class="sf-topbar-inner">
-            <div class="sf-topbar-items sf-topbar-promos">
-                <span><i class="fa-solid fa-headset" style="color:#60a5fa;"></i> Assistance 24/7</span>
-                <span><i class="fa-solid fa-shield-check" style="color:#60a5fa;"></i> Annulation Gratuite</span>
-                <span><i class="fa-solid fa-award" style="color:#60a5fa;"></i> Meilleur Prix Garanti</span>
-            </div>
-            <div class="sf-topbar-items">
-                <?php if ($tel_compte !== ''): ?>
-                <a href="tel:<?php echo e(preg_replace('/[^0-9+]/', '', $tel_compte)); ?>">
-                    <i class="fa-solid fa-phone" style="color:#60a5fa;"></i> <?php echo e($tel_compte); ?>
-                </a>
-                <?php endif; ?>
-                <span><?php echo e($currency); ?></span>
-            </div>
-        </div>
-    </div>
-
+    <!-- Clean Single-Tier Sticky Navbar -->
     <div class="sf-nav-wrap">
         <nav class="sf-nav" aria-label="Navigation principale">
             <a href="<?php echo e($sfUrl('accueil')); ?>" class="sf-brand">
@@ -350,93 +325,27 @@ $sfUrl = $storefrontUrl ?? static fn(string $p = 'accueil', array $q = []): stri
 
             <div class="sf-links">
                 <a href="<?php echo e($sfUrl('accueil')); ?>" class="<?php echo $page === 'accueil' ? 'active' : ''; ?>">Accueil</a>
-                <a href="<?php echo e($sfUrl('flotte')); ?>" class="<?php echo $page === 'flotte' ? 'active' : ''; ?>">Nos Véhicules</a>
+                <a href="<?php echo e($sfUrl('flotte')); ?>" class="<?php echo $page === 'flotte' ? 'active' : ''; ?>">Véhicules</a>
                 <?php if ($showAgencies): ?>
-                <a href="<?php echo e($sfUrl('agences')); ?>" class="<?php echo $page === 'agences' ? 'active' : ''; ?>">Agences &amp; Villes</a>
+                <a href="<?php echo e($sfUrl('agences')); ?>" class="<?php echo $page === 'agences' ? 'active' : ''; ?>">Agences</a>
                 <?php endif; ?>
                 <?php if ($allowBooking): ?>
-                <a href="<?php echo e($sfUrl('reserver')); ?>" class="<?php echo $page === 'reserver' ? 'active' : ''; ?>">Réservation Rapide</a>
+                <a href="<?php echo e($sfUrl('reserver')); ?>" class="<?php echo $page === 'reserver' ? 'active' : ''; ?>">Réserver</a>
                 <?php endif; ?>
             </div>
 
-            <div class="sf-nav-right">
-                <?php if ($tel_compte !== ''): ?>
-                <a href="tel:<?php echo e(preg_replace('/[^0-9+]/', '', $tel_compte)); ?>" class="sf-support-pill">
-                    <i class="fa-solid fa-headset" style="color:var(--gp-primary);"></i>
-                    <span><?php echo e($tel_compte); ?></span>
-                </a>
-                <?php endif; ?>
-                <span class="sf-support-pill" style="padding:7px 10px;"><?php echo e($currency); ?></span>
+            <div class="sf-nav-right" style="gap:8px;">
                 <button type="button" class="sf-icon-btn" id="sfThemeToggle" title="Changer de thème">
                     <i class="fa-solid fa-circle-half-stroke"></i>
                 </button>
-                <button type="button" onclick="document.getElementById('sfRegClientModal').style.display='flex'" class="sf-btn-outline sf-nav-reg-btn" style="padding:7px 12px; border-radius:999px; font-size:0.74rem; white-space:nowrap;">
-                    <i class="fa-solid fa-user-plus"></i> Créer Compte
+                <button type="button" onclick="document.getElementById('sfRegClientModal').style.display='flex'" class="sf-btn-outline sf-nav-reg-btn" style="padding:7px 14px; border-radius:999px; font-size:0.78rem; white-space:nowrap;">
+                    Créer Compte
                 </button>
-                <a href="login.php" class="sf-btn-primary sf-nav-pro-btn" style="padding:7px 14px; border-radius:999px; font-size:0.74rem; white-space:nowrap; background:var(--gp-navy,#0b2a52);">
-                    <i class="fa-regular fa-circle-user"></i> Espace Pro
+                <a href="/login.php" rel="nofollow" class="sf-btn-primary sf-nav-pro-btn" style="padding:8px 16px; border-radius:999px; font-size:0.78rem; white-space:nowrap; background:var(--gp-navy,#0b2a52);">
+                    Espace Pro
                 </a>
             </div>
         </nav>
-
-        <!-- Client Self-Registration Modal (creates unclaimed Web Lead -> first-come-first-served notification) -->
-        <div id="sfRegClientModal" style="display:none; position:fixed; inset:0; z-index:9999; background:rgba(15,23,42,0.55); align-items:center; justify-content:center; padding:14px;">
-            <div style="background:var(--gp-surface,#fff); color:var(--gp-text,#0f172a); border-radius:20px; max-width:440px; width:100%; max-height:92vh; overflow-y:auto; padding:20px; box-shadow:0 24px 60px rgba(15,23,42,0.35);">
-                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-                    <strong style="font-size:1.02rem;"><i class="fa-solid fa-user-plus" style="color:var(--gp-primary);"></i> Créer mon compte client</strong>
-                    <button type="button" onclick="document.getElementById('sfRegClientModal').style.display='none'" style="border:none;background:none;font-size:1.4rem;cursor:pointer;color:var(--gp-text-muted);">&times;</button>
-                </div>
-                <form id="sfRegClientForm" onsubmit="return sfSubmitClientReg(event)">
-                    <input type="hidden" name="action" value="register_client">
-                    <input type="hidden" name="tenant" value="<?php echo e($tenantSlug ?? ''); ?>">
-                    <input type="hidden" name="_csrf" value="<?php echo e(gp_csrf_token()); ?>">
-                    <div class="sf-reg-grid">
-                        <input required name="nom" placeholder="Nom *" style="padding:10px 12px; border:1px solid #cbd5e1; border-radius:10px; font-size:0.86rem;">
-                        <input required name="prenom" placeholder="Prénom *" style="padding:10px 12px; border:1px solid #cbd5e1; border-radius:10px; font-size:0.86rem;">
-                    </div>
-                    <input required name="tel" placeholder="Téléphone *" style="padding:10px 12px; border:1px solid #cbd5e1; border-radius:10px; font-size:0.86rem; margin-bottom:8px;">
-                    <input type="email" name="email" placeholder="Email" style="padding:10px 12px; border:1px solid #cbd5e1; border-radius:10px; font-size:0.86rem; margin-bottom:8px;">
-                    <div class="sf-reg-grid" style="margin-bottom:10px;">
-                        <input name="cin" placeholder="N° CIN (optionnel)" style="padding:10px 12px; border:1px solid #cbd5e1; border-radius:10px; font-size:0.86rem;">
-                        <input name="permis" placeholder="N° Permis (optionnel)" style="padding:10px 12px; border:1px solid #cbd5e1; border-radius:10px; font-size:0.86rem;">
-                    </div>
-                    <div id="sfRegClientMsg" style="display:none; font-size:0.82rem; padding:8px 10px; border-radius:10px; margin-bottom:8px;"></div>
-                    <button type="submit" class="sf-btn-primary" style="width:100%; border-radius:12px;">Créer mon compte client</button>
-                </form>
-            </div>
-        </div>
-        <script>
-        function sfSubmitClientReg(ev) {
-            ev.preventDefault();
-            var form = document.getElementById('sfRegClientForm');
-            var msg = document.getElementById('sfRegClientMsg');
-            var fd = new FormData(form);
-            msg.style.display = 'block';
-            msg.style.background = '#eff6ff';
-            msg.style.color = '#1d4ed8';
-            msg.textContent = 'Création en cours...';
-            fetch('api/storefront.php', { method: 'POST', body: fd })
-                .then(function(r){ return r.json(); })
-                .then(function(res){
-                    if (res && res.ok) {
-                        msg.style.background = '#dcfce7';
-                        msg.style.color = '#166534';
-                        msg.textContent = res.message;
-                        form.reset();
-                    } else {
-                        msg.style.background = '#fee2e2';
-                        msg.style.color = '#991b1b';
-                        msg.textContent = (res && res.message) ? res.message : 'Erreur lors de la création.';
-                    }
-                })
-                .catch(function(){
-                    msg.style.background = '#fee2e2';
-                    msg.style.color = '#991b1b';
-                    msg.textContent = 'Erreur réseau.';
-                });
-            return false;
-        }
-        </script>
 
         <!-- Mobile Quick Nav -->
         <div class="sf-mobile-nav">
@@ -451,3 +360,80 @@ $sfUrl = $storefrontUrl ?? static fn(string $p = 'accueil', array $q = []): stri
             <a href="/login.php" rel="nofollow" class="sf-pill"><i class="fa-regular fa-circle-user"></i> Espace Pro</a>
         </div>
     </div>
+
+    <!-- Client Self-Registration Modal (outside .sf-nav-wrap so backdrop-filter never clips position:fixed) -->
+    <div id="sfRegClientModal" onclick="if(event.target===this)this.style.display='none'" style="display:none; position:fixed; inset:0; z-index:9999; background:rgba(8,20,40,0.62); backdrop-filter:blur(4px); align-items:center; justify-content:center; padding:18px;">
+        <div style="background:var(--gp-surface,#ffffff); color:var(--gp-text,#0b2a52); border:1px solid var(--gp-border); border-radius:22px; max-width:460px; width:100%; max-height:90vh; overflow-y:auto; padding:26px; box-shadow:0 28px 64px rgba(8,20,40,0.38);">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+                <strong style="font-size:1.1rem; font-family:'Outfit',sans-serif;"><i class="fa-solid fa-user-plus mr-1" style="color:var(--gp-primary);"></i> Créer mon compte client</strong>
+                <button type="button" onclick="document.getElementById('sfRegClientModal').style.display='none'" aria-label="Fermer" style="border:none;background:none;font-size:1.5rem;line-height:1;cursor:pointer;color:var(--gp-text-muted);">&times;</button>
+            </div>
+            <p style="font-size:0.82rem; color:var(--gp-text-muted); margin:0 0 16px;">Inscrivez-vous en 30 secondes pour accélérer vos réservations et contrats chez <?php echo e($companyName); ?>.</p>
+            <form id="sfRegClientForm" onsubmit="return sfSubmitClientReg(event)">
+                <input type="hidden" name="action" value="register_client">
+                <input type="hidden" name="tenant" value="<?php echo e($tenantSlug ?? ''); ?>">
+                <input type="hidden" name="_csrf" value="<?php echo e(gp_csrf_token()); ?>">
+                <div class="sf-reg-grid">
+                    <input required name="nom" placeholder="Nom *" style="padding:11px 13px; border:1px solid var(--gp-border-strong); background:var(--gp-bg); color:var(--gp-text); border-radius:10px; font-size:0.86rem;">
+                    <input required name="prenom" placeholder="Prénom *" style="padding:11px 13px; border:1px solid var(--gp-border-strong); background:var(--gp-bg); color:var(--gp-text); border-radius:10px; font-size:0.86rem;">
+                </div>
+                <input required name="tel" placeholder="Téléphone / WhatsApp *" style="padding:11px 13px; border:1px solid var(--gp-border-strong); background:var(--gp-bg); color:var(--gp-text); border-radius:10px; font-size:0.86rem; margin-bottom:8px;">
+                <input type="email" name="email" placeholder="Email (optionnel)" style="padding:11px 13px; border:1px solid var(--gp-border-strong); background:var(--gp-bg); color:var(--gp-text); border-radius:10px; font-size:0.86rem; margin-bottom:8px;">
+                <div class="sf-reg-grid" style="margin-bottom:14px;">
+                    <input name="cin" placeholder="N° CIN (optionnel)" style="padding:11px 13px; border:1px solid var(--gp-border-strong); background:var(--gp-bg); color:var(--gp-text); border-radius:10px; font-size:0.86rem;">
+                    <input name="permis" placeholder="N° Permis (optionnel)" style="padding:11px 13px; border:1px solid var(--gp-border-strong); background:var(--gp-bg); color:var(--gp-text); border-radius:10px; font-size:0.86rem;">
+                </div>
+                <div id="sfRegClientMsg" style="display:none; font-size:0.84rem; padding:10px 12px; border-radius:12px; margin-bottom:12px; line-height:1.5;"></div>
+                <div id="sfRegNextActions" style="display:none; gap:8px; margin-bottom:10px;">
+                    <a href="<?php echo e($sfUrl('reserver')); ?>" class="sf-btn-primary" style="flex:1; justify-content:center; border-radius:12px; text-decoration:none;">Réserver un véhicule →</a>
+                    <button type="button" onclick="document.getElementById('sfRegClientModal').style.display='none'" class="sf-btn-outline" style="border-radius:12px;">Fermer</button>
+                </div>
+                <button type="submit" id="sfRegSubmitBtn" class="sf-btn-primary" style="width:100%; justify-content:center; border-radius:12px; padding:12px;">Créer mon compte client</button>
+            </form>
+        </div>
+    </div>
+    <script>
+    document.addEventListener('keydown', function(e){
+        if (e.key === 'Escape') {
+            var m = document.getElementById('sfRegClientModal');
+            if (m) m.style.display = 'none';
+        }
+    });
+    function sfSubmitClientReg(ev) {
+        ev.preventDefault();
+        var form = document.getElementById('sfRegClientForm');
+        var msg = document.getElementById('sfRegClientMsg');
+        var btn = document.getElementById('sfRegSubmitBtn');
+        var nextBox = document.getElementById('sfRegNextActions');
+        var fd = new FormData(form);
+        btn.disabled = true;
+        nextBox.style.display = 'none';
+        msg.style.display = 'block';
+        msg.style.background = '#eff6ff';
+        msg.style.color = '#1d4ed8';
+        msg.textContent = 'Création en cours...';
+        fetch('/api/storefront.php', { method: 'POST', body: fd })
+            .then(function(r){ return r.text().then(function(t){ try { return JSON.parse(t); } catch(e){ return { ok:false, message:'Réponse serveur invalide (' + r.status + ').' }; } }); })
+            .then(function(res){
+                btn.disabled = false;
+                if (res && res.ok) {
+                    msg.style.background = '#dcfce7';
+                    msg.style.color = '#166534';
+                    msg.textContent = res.message || 'Votre compte client a bien été créé !';
+                    form.reset();
+                    nextBox.style.display = 'flex';
+                } else {
+                    msg.style.background = '#fee2e2';
+                    msg.style.color = '#991b1b';
+                    msg.textContent = (res && res.message) ? res.message : 'Erreur lors de la création.';
+                }
+            })
+            .catch(function(){
+                btn.disabled = false;
+                msg.style.background = '#fee2e2';
+                msg.style.color = '#991b1b';
+                msg.textContent = 'Erreur réseau. Veuillez réessayer.';
+            });
+        return false;
+    }
+    </script>

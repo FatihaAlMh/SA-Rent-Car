@@ -2,6 +2,7 @@
 require_once __DIR__ . '/function/security.php';
 require_once __DIR__ . '/function/saas.php';
 require_once __DIR__ . '/function/seo.php';
+require_once __DIR__ . '/function/media.php';
 gp_start_session();
 require_once __DIR__ . '/function/connection_BD/index.php';
 
@@ -104,16 +105,7 @@ $agencies = $stAg->fetchAll(PDO::FETCH_ASSOC);
 
 $params = [':tid' => $activeTenantId];
 $where  = ["v.tenant_id = :tid", "LOWER(COALESCE(v.etat_car, 'park')) = 'park'"];
-if ($dateFrom !== '' && $dateTo !== '' && $dateTo >= $dateFrom) {
-    $where[] = 'v.id NOT IN (SELECT id_vehicule FROM contrat WHERE tenant_id = :tid2 AND date_livraison <= :dt_to AND date_reception >= :dt_from)';
-    $where[] = "v.id NOT IN (SELECT id_vehicule FROM reservation WHERE tenant_id = :tid3 AND COALESCE(num_contrat, '') != 'close' AND date_livraison <= :dt_to2 AND date_reception >= :dt_from2)";
-    $params[':tid2']     = $activeTenantId;
-    $params[':dt_to']    = $dateTo;
-    $params[':dt_from']  = $dateFrom;
-    $params[':tid3']     = $activeTenantId;
-    $params[':dt_to2']   = $dateTo;
-    $params[':dt_from2'] = $dateFrom;
-}
+// All fleet vehicles remain visible and bookable for clients; staff receives a conflict alert if already reserved.
 
 $sqlCars = "
     SELECT v.id, v.matricule, v.marque, v.modele, v.Carburant, v.nbr_porte_vehicule,
@@ -134,13 +126,18 @@ $selfUrl    = 'site.php?tenant=' . urlencode($tenantSlug); // kept for legacy fa
 $csrfToken  = gp_csrf_token();
 
 // 5. Build rich per-tenant, per-city SEO metadata & JSON-LD
-$cityList = array_values(array_unique(array_filter(array_merge(
-    [$ville],
-    array_map(static fn($a) => trim((string)($a['ville'] ?? '')), $agencies)
-))));
+$rawCities = array_merge(
+    array_map(static fn($a) => trim((string)($a['ville'] ?? '')), $agencies),
+    [$ville]
+);
+$cityList = array_values(array_unique(array_filter($rawCities, static function ($c) {
+    $lc = strtolower(trim($c));
+    return $lc !== '' && !in_array($lc, ['nouméa', 'noumea', 'bureau', 'agence', 'n/a', '-'], true);
+})));
 $mainCity     = $cityList[0] ?? 'Maroc';
 $mainCitySlug = gp_seo_slug($mainCity);
 $citiesText   = $cityList ? implode(', ', array_slice($cityList, 0, 3)) : 'Maroc';
+$inCityPhrase = (strtolower($mainCity) === 'maroc') ? 'au Maroc' : ('à ' . $mainCity);
 
 $prices = array_values(array_filter(array_map(static fn($v) => (float)($v['prix_jour'] ?? 0), $vehicles), static fn($p) => $p > 0));
 $minPrice = $prices ? min($prices) : 0;
@@ -206,9 +203,7 @@ if ($showPrices && !empty($vehicles) && in_array($page, ['accueil', 'flotte'], t
             continue;
         }
         $vName = trim((string)($v['marque'] ?? '') . ' ' . (string)($v['modele'] ?? ''));
-        $vImg  = (!empty($v['image']) && file_exists(__DIR__ . '/image/car/' . $v['image']))
-            ? gp_abs_url('/image/car/' . $v['image'])
-            : gp_abs_url('/img/hero-car-topdown.png');
+        $vImg  = gp_abs_url(gp_vehicle_photo_url((int)$v['id'], (string)($v['image'] ?? '')));
         $carOffers[] = [
             '@type' => 'Offer',
             'price' => number_format($vPrice, 2, '.', ''),

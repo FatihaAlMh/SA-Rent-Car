@@ -134,8 +134,8 @@ if (!function_exists('gp_parse_moroccan_cnie')) {
             $result['mrz_detected'] = true;
             $result['raw_mrz'] = [$l1, $l2, $l3];
 
-            // Line 1: IDMAROPIDY003<3X436763<<<<<<<<
-            // Optional data after char 15 holds Moroccan CIN (e.g. X436763, AB123456)
+            // Line 1: IDMARXXXXX000<0AB123456<<<<<<<<
+            // Optional data after char 15 holds Moroccan CIN (e.g. AB123456)
             $tail = substr($l1, 14);
             if (preg_match('/([A-Z]{1,2}\d{4,7})/', $tail, $mCin)) {
                 $result['cin'] = $mCin[1];
@@ -162,7 +162,7 @@ if (!function_exists('gp_parse_moroccan_cnie')) {
                 }
             }
 
-            // Line 3: ALAOUI<MHAMDI<<FATIHA<<<<<<<<<
+            // Line 3: NOM<EXEMPLE<<PRENOM<<<<<<<<<<<
             if ($l3 !== '') {
                 $parts = explode('<<', $l3, 2);
                 $nomRaw = trim(str_replace('<', ' ', $parts[0] ?? ''));
@@ -176,7 +176,7 @@ if (!function_exists('gp_parse_moroccan_cnie')) {
             }
         }
 
-        // 2. Fallback CIN extraction from "N° X436763" if MRZ missed it
+        // 2. Fallback CIN extraction from "N° AB123456" if MRZ missed it
         if ($result['cin'] === '') {
             if (preg_match('/\bN[°o]?\s*[:\-]?\s*([A-Z]{1,2}\d{5,7})\b/i', $text, $m)) {
                 $result['cin'] = strtoupper($m[1]);

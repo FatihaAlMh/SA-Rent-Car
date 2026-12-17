@@ -10,6 +10,7 @@ require_once __DIR__ . '/function/security.php';
 require_once __DIR__ . '/function/saas.php';
 require_once __DIR__ . '/function/saas_company_helper.php';
 require_once __DIR__ . '/function/seo.php';
+require_once __DIR__ . '/function/public_nav.php';
 gp_start_session();
 require_once __DIR__ . '/function/connection_BD/index.php';
 
@@ -106,20 +107,16 @@ $alts = $matchedCfg['alternates'] ?? ['fr' => '/', 'en' => '/en/', 'ar' => '/ar/
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Cairo:wght@500;700;800&display=swap" rel="stylesheet">
+    <?php echo gp_public_nav_assets(); ?>
     <style>
-        :root{--navy:#0b2a52;--navy2:#164682;--bg:#f6f8fc;--card:#fff;--muted:#52657c;--border:rgba(11,42,82,.10);}
         *{box-sizing:border-box}
-        body{margin:0;font-family:<?php echo $lang === 'ar' ? "'Cairo',sans-serif" : "'Plus Jakarta Sans',system-ui,sans-serif"; ?>;background:var(--bg);color:var(--navy);line-height:1.65}
+        body{margin:0;font-family:<?php echo $lang === 'ar' ? "'Cairo',sans-serif" : "'Plus Jakarta Sans',system-ui,sans-serif"; ?>;line-height:1.65}
         a{color:var(--navy2);text-decoration:none} a:hover{text-decoration:underline}
         .wrap{max-width:1100px;margin:0 auto;padding:0 20px}
-        header{background:#fff;border-bottom:1px solid var(--border);position:sticky;top:0;z-index:20}
-        .nav{display:flex;align-items:center;justify-content:space-between;padding:14px 0;gap:14px;flex-wrap:wrap}
-        .brand{display:inline-flex;align-items:center;gap:10px;font-weight:800;color:var(--navy);font-size:1.05rem}
-        .brand img{height:30px;width:auto}
-        .nav-links{display:flex;gap:16px;font-size:.9rem;font-weight:600;flex-wrap:wrap;align-items:center}
-        .btn{display:inline-block;background:var(--navy);color:#fff !important;padding:11px 22px;border-radius:999px;font-weight:700;font-size:.88rem;text-decoration:none !important}
-        .btn-outline{background:#fff;color:var(--navy) !important;border:1px solid var(--border)}
-        .hero{padding:48px 0 32px}
+        .btn{display:inline-block;background:#0b2a52;color:#fff !important;padding:11px 22px;border-radius:999px;font-weight:700;font-size:.88rem;text-decoration:none !important}
+        [data-theme="dark"] .btn{background:#2563eb}
+        .btn-outline{background:var(--card);color:var(--navy) !important;border:1px solid var(--border)}
+        .hero{padding:36px 0 28px}
         .gp-breadcrumb{font-size:.82rem;color:var(--muted);margin-bottom:12px}
         h1{font-size:clamp(1.8rem,3.4vw,2.65rem);line-height:1.18;margin:0 0 14px;font-weight:800}
         .lead{color:var(--muted);font-size:1.06rem;max-width:760px;margin:0 0 24px}
@@ -127,39 +124,17 @@ $alts = $matchedCfg['alternates'] ?? ['fr' => '/', 'en' => '/en/', 'ar' => '/ar/
         .card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:24px}
         .card h2,.card h3{margin:0 0 10px;font-size:1.18rem;font-weight:800}
         .price{font-size:1.8rem;font-weight:800;color:var(--navy);margin:10px 0}
-        .faq details{background:#fff;border:1px solid var(--border);border-radius:12px;padding:14px 18px;margin-bottom:10px}
+        .faq details{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:14px 18px;margin-bottom:10px}
         .faq summary{font-weight:700;cursor:pointer}
-        .cta-band{background:var(--navy);color:#fff;border-radius:20px;padding:34px;margin:40px 0;display:flex;justify-content:space-between;align-items:center;gap:20px;flex-wrap:wrap}
-        footer{border-top:1px solid var(--border);padding:26px 0;color:var(--muted);font-size:.84rem;background:#fff;margin-top:44px}
+        .cta-band{background:#0b2a52;color:#fff;border-radius:20px;padding:34px;margin:40px 0;display:flex;justify-content:space-between;align-items:center;gap:20px;flex-wrap:wrap}
+        footer{border-top:1px solid var(--border);padding:26px 0;color:var(--muted);font-size:.84rem;background:var(--card);margin-top:44px}
     </style>
 </head>
 <body>
-<header>
-    <div class="wrap nav">
-        <a href="<?php echo e($homeLink); ?>" class="brand"><img src="/img/geoparc-logo.svg" alt="SA Rent Car"> SA Rent Car</a>
-        <nav class="nav-links" aria-label="Navigation">
-            <a href="<?php echo e(gp_lang_path($lang, $lang === 'fr' ? 'logiciel-gestion-flotte' : ($lang === 'en' ? 'fleet-management-software' : 'fleet-management'))); ?>">
-                <?php echo $lang === 'en' ? 'Fleet ERP' : ($lang === 'ar' ? 'إدارة الأسطول' : 'Gestion Flotte'); ?>
-            </a>
-            <a href="<?php echo e(gp_lang_path($lang, $lang === 'fr' ? 'tarifs' : 'pricing')); ?>">
-                <?php echo $lang === 'en' ? 'Pricing' : ($lang === 'ar' ? 'الأسعار' : 'Tarifs'); ?>
-            </a>
-            <a href="/location-voiture/"><?php echo $lang === 'en' ? 'Directory' : ($lang === 'ar' ? 'دليل الوكالات' : 'Annuaire Agences'); ?></a>
-            <a href="/blog/"><?php echo $lang === 'ar' ? 'المدونة' : 'Blog'; ?></a>
-            <span style="font-size:.8rem;color:var(--muted);">
-                <?php
-                $sw = [];
-                foreach (['fr' => 'FR', 'en' => 'EN', 'ar' => 'AR'] as $code => $lbl) {
-                    $u = $alts[$code] ?? ($code === 'fr' ? '/' : "/{$code}/");
-                    $sw[] = $code === $lang ? "<strong>{$lbl}</strong>" : '<a href="' . e($u) . '">' . $lbl . '</a>';
-                }
-                echo implode(' · ', $sw);
-                ?>
-            </span>
-            <a href="/login.php" rel="nofollow" class="btn"><?php echo $lang === 'en' ? 'Sign In' : ($lang === 'ar' ? 'تسجيل الدخول' : 'Connexion'); ?></a>
-        </nav>
-    </div>
-</header>
+<?php
+$navActive = ($matchedKey === 'pricing') ? 'pricing' : 'modules';
+echo gp_public_nav_render(['lang' => $lang, 'active' => $navActive, 'alternates' => $alts]);
+?>
 
 <main class="wrap">
     <section class="hero">
@@ -185,7 +160,7 @@ $alts = $matchedCfg['alternates'] ?? ['fr' => '/', 'en' => '/en/', 'ar' => '/ar/
                         <li><?php echo ((int)$p['max_agencies'] === -1) ? 'Agences illimitées' : ((int)$p['max_agencies'] . ' agence(s)'); ?></li>
                         <li><?php echo ((int)$p['max_users'] === -1) ? 'Utilisateurs illimités' : ((int)$p['max_users'] . ' utilisateurs'); ?></li>
                     </ul>
-                    <a href="/#pay-service" class="btn" style="width:100%;text-align:center;">
+                    <a href="/#contact-society" class="btn" style="width:100%;text-align:center;">
                         <?php echo $lang === 'en' ? 'Choose Plan' : ($lang === 'ar' ? 'اختر الباقة' : 'Choisir ce plan'); ?>
                     </a>
                 </article>
